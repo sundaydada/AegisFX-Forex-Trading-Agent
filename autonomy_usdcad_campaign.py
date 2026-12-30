@@ -22,6 +22,25 @@ TARGET_CLOSED_TRADES = 50
 STATUS_RUNNING = "RUNNING"
 STATUS_COMPLETE = "COMPLETE"
 
+# Decision-time evidence copied onto the closed trade row. The open
+# context is deleted at close, so anything not listed here is lost.
+OBSERVATIONAL_FIELDS = (
+    "regime",
+    "trend",
+    "volatility",
+    "range_percentile",
+    "position_in_range",
+    "recommended_strategy",
+    "reason",
+    "summary",
+    "proposal_id",
+    "entry_bid",
+    "entry_ask",
+    "entry_spread",
+    "entry_spread_pips",
+    "exit_reason",
+)
+
 
 def new_campaign() -> dict:
     """A fresh campaign at 0 of the target."""
@@ -121,6 +140,8 @@ def record_closed_trade(state: dict, trade: dict) -> bool:
         "realized_pl": realized_pl,
         "result": _win_or_loss(realized_pl),
     }
+    for field in OBSERVATIONAL_FIELDS:
+        record[field] = context.get(field)
 
     state.setdefault("trades", []).append(record)
     state.get("open_context", {}).pop(broker_trade_id, None)

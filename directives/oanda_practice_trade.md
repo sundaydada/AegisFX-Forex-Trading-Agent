@@ -2,7 +2,7 @@
 
 ## Scope
 
-This runbook permits one operator-reviewed trade in an OANDA practice/demo account only. The operator must remain present throughout the procedure. Unattended trading and live-money trading are prohibited. Stop immediately if any required evidence is missing, invalid, or uncertain.
+This runbook permits one operator-reviewed trade in an OANDA practice/demo account only. The operator must remain present throughout the procedure. Unattended trading is prohibited under this runbook; the only exception is the practice campaign defined in `autonomous_usdcad_campaign.md`. Live-money trading is prohibited. Stop immediately if any required evidence is missing, invalid, or uncertain.
 
 ## Preconditions
 
@@ -31,6 +31,7 @@ Confirm all of the following before any review or submission, without recording 
 - Apply the normal risk budget of 0.50% of NAV, reduced to 0.25% when drawdown is at least 4%.
 - Enforce maximum portfolio risk of 1.50% and maximum same-currency risk of 1.00%.
 - Enforce the daily-loss stop at 2.00%; exactly 2.00% blocks new exposure.
+- Block new trades when NAV is 10% or more below its highest recorded value.
 - Reject rather than bypass any failed gate.
 
 ## Procedure

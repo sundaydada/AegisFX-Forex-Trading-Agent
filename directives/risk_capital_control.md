@@ -24,7 +24,7 @@ No exceptions permitted.
 
 ## Constraints
 - Must override all other agents if risk thresholds are breached.
-- Must halt trading if maximum drawdown is exceeded.
+- Must halt trading if maximum drawdown is exceeded. The limit is 10% below the highest recorded NAV, set by `HALT_DRAWDOWN_FRACTION` in `execution/risk_budget.py`; exactly 10% halts.
 - Must reduce exposure during high-volatility regimes.
 - Must not allow execution access without explicit approval output.
 

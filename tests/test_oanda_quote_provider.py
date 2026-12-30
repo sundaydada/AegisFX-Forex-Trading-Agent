@@ -9,8 +9,18 @@ _EXPECTED_TIMESTAMP = datetime(2026, 7, 15, 16, 0, 0, 123456, tzinfo=timezone.ut
 _VALID_PRICE_ENTRY = {
     "instrument": "EUR_USD",
     "time": "2026-07-15T16:00:00.123456789Z",
-    "closeoutBid": "1.09975",
-    "closeoutAsk": "1.10005",
+    "tradeable": True,
+    "bids": [
+        {"price": "1.09975", "liquidity": 1000000},
+        {"price": "1.09970", "liquidity": 9000000},
+    ],
+    "asks": [
+        {"price": "1.10005", "liquidity": 1000000},
+        {"price": "1.10010", "liquidity": 9000000},
+    ],
+    # Deliberately wider: these must never be used for entries.
+    "closeoutBid": "1.09940",
+    "closeoutAsk": "1.10040",
 }
 _MISSING = object()
 
@@ -166,18 +176,31 @@ def test_invalid_bid_and_ask_evidence_raises_value_error(monkeypatch):
         0,
         -1.5,
     )
-    for field in ("closeoutBid", "closeoutAsk"):
+    for field in ("bids", "asks"):
         for invalid_value in invalid_values:
+            level = {} if invalid_value is _MISSING else {"price": invalid_value}
             _assert_quote_rejected(
                 monkeypatch,
-                _pricing_response(field, invalid_value),
+                _pricing_response(field, [level]),
+                field,
+            )
+        for invalid_levels in (_MISSING, None, [], "1.1", ["1.1"]):
+            _assert_quote_rejected(
+                monkeypatch,
+                _pricing_response(field, invalid_levels),
                 field,
             )
 
 
+def test_untradeable_quote_is_rejected(monkeypatch):
+    _assert_quote_rejected(
+        monkeypatch, _pricing_response("tradeable", False), "tradeable"
+    )
+
+
 def test_crossed_market_ask_below_bid_raises_value_error(monkeypatch):
-    response = _pricing_response("closeoutBid", "1.10005")
-    response["prices"][0]["closeoutAsk"] = "1.09975"
+    response = _pricing_response("bids", [{"price": "1.10005"}])
+    response["prices"][0]["asks"] = [{"price": "1.09975"}]
 
     _assert_quote_rejected(monkeypatch, response, "ask", "crossed")
 

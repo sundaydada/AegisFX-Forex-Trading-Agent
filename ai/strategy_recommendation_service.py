@@ -25,6 +25,9 @@ class StrategyRecommendationService:
                         ...
                     }
                 If omitted, Ranging falls back to NEUTRAL (legacy behavior).
+                "Trending" reads each pair's measured trend (up/down/flat) the
+                same way: the regime label alone carries no direction, so
+                missing, flat, or conflicting trends give NEUTRAL.
 
         Returns:
             {
@@ -76,10 +79,20 @@ class StrategyRecommendationService:
 
         # Rule 3: Trending regime — momentum strategy
         if regime == "Trending":
+            trends = [
+                ctx.get("trend") for ctx in (market_context or {}).values()
+            ]
+            if "up" in trends and "down" not in trends:
+                trend_bias = "LONG"
+            elif "down" in trends and "up" not in trends:
+                trend_bias = "SHORT"
+            else:
+                trend_bias = "NEUTRAL"
+
             if confidence >= 70:
                 recommendation.update({
                     "recommended_strategy": "Momentum_v1",
-                    "trade_bias": "LONG",
+                    "trade_bias": trend_bias,
                     "risk_mode": "NORMAL",
                     "reason": f"Strong trending regime with {confidence}% confidence",
                     "execution_allowed": True,
@@ -87,7 +100,7 @@ class StrategyRecommendationService:
             else:
                 recommendation.update({
                     "recommended_strategy": "Momentum_v1",
-                    "trade_bias": "LONG",
+                    "trade_bias": trend_bias,
                     "risk_mode": "REDUCED",
                     "reason": f"Trending but moderate confidence ({confidence}%)",
                     "execution_allowed": True,
