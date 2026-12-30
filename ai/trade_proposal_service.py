@@ -18,23 +18,26 @@ class TradeProposalService:
         """
         Produce a list of trade proposals.
 
+        When the recommendation carries per_pair_bias (Trending and
+        Ranging), each pair is judged only on its own entry there, so one
+        pair can never lend its direction to another. Pairs that are
+        NEUTRAL or missing get no proposal. Other regimes have no per-pair
+        evidence and apply trade_bias to every pair.
+
         Returns:
             List of proposal dicts. Empty list if execution not allowed
-            or trade bias is neutral.
+            or no pair has a direction.
         """
 
         execution_allowed = bool(strategy_recommendation.get("execution_allowed", False))
         trade_bias = strategy_recommendation.get("trade_bias", "NEUTRAL")
+        per_pair_bias = strategy_recommendation.get("per_pair_bias")
         risk_mode = strategy_recommendation.get("risk_mode", "AVOID")
         strategy_name = strategy_recommendation.get("recommended_strategy", "None")
         recommendation_reason = strategy_recommendation.get("reason", "")
 
         # Block proposals when execution not allowed or risk mode says avoid
         if not execution_allowed or risk_mode == "AVOID":
-            return []
-
-        # Neutral bias — no proposals
-        if trade_bias == "NEUTRAL":
             return []
 
         # Position sizing by risk mode
@@ -56,9 +59,16 @@ class TradeProposalService:
 
         proposals = []
         for pair, note in pair_analysis.items():
+            direction = (
+                trade_bias
+                if per_pair_bias is None
+                else per_pair_bias.get(pair, "NEUTRAL")
+            )
+            if direction not in ("LONG", "SHORT"):
+                continue
             proposals.append({
                 "pair": pair,
-                "direction": trade_bias,
+                "direction": direction,
                 "suggested_size": suggested_size,
                 "confidence": confidence,
                 "strategy": strategy_name,

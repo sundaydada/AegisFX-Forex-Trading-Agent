@@ -12,6 +12,15 @@ This runbook permits one operator-reviewed trade in an OANDA practice/demo accou
 - Confirm the persistent trade-state, drawdown, approval, and start-of-day NAV database paths are writable.
 - Confirm no unresolved pending trade exists.
 
+## How the dashboard chooses proposals
+
+- In a Trending market each pair follows its own trend: up gives LONG, down gives SHORT, flat gives no proposal.
+- In a Ranging market each pair uses its own place in the range: near the bottom gives LONG, near the top gives SHORT, the middle gives no proposal.
+- One pair never lends its direction to another. When pairs disagree, the overall Trade Bias shows NEUTRAL, and each pair can still have its own proposal. Read the direction beside the pair, not the overall bias.
+- Risk On and Risk Off carry no evidence for each pair, so they apply one direction to every pair.
+
+This is verified by `tests/test_trade_proposal_per_pair.py`.
+
 ## Pre-submit baseline
 
 Confirm all of the following before any review or submission, without recording secrets, account IDs, tokens, or balances:

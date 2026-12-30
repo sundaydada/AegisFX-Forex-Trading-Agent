@@ -36,7 +36,7 @@ class StrategyRecommendationService:
                 "risk_mode": "NORMAL" | "REDUCED" | "AVOID",
                 "reason": str,
                 "execution_allowed": bool,
-                "per_pair_bias": Dict[str, str]  # only present for Ranging w/ context
+                "per_pair_bias": Dict[str, str]  # Trending and Ranging only
             }
         """
 
@@ -79,15 +79,17 @@ class StrategyRecommendationService:
 
         # Rule 3: Trending regime — momentum strategy
         if regime == "Trending":
-            trends = [
-                ctx.get("trend") for ctx in (market_context or {}).values()
-            ]
-            if "up" in trends and "down" not in trends:
-                trend_bias = "LONG"
-            elif "down" in trends and "up" not in trends:
-                trend_bias = "SHORT"
-            else:
-                trend_bias = "NEUTRAL"
+            per_pair_bias = {
+                pair: {"up": "LONG", "down": "SHORT"}.get(
+                    ctx.get("trend"), "NEUTRAL"
+                )
+                for pair, ctx in (market_context or {}).items()
+            }
+            # Top-level bias needs every directional pair to agree, exactly
+            # as in the Ranging rule below.
+            directions = set(per_pair_bias.values()) - {"NEUTRAL"}
+            trend_bias = directions.pop() if len(directions) == 1 else "NEUTRAL"
+            recommendation["per_pair_bias"] = per_pair_bias
 
             if confidence >= 70:
                 recommendation.update({

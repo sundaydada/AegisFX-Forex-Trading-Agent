@@ -59,6 +59,7 @@ The system produces three operational outputs:
 - ✅ OpenAI integration (model: gpt-4.1-mini) for market regime classification
 - ✅ Deterministic strategy recommendation rules (Trending, Ranging, Volatile, Risk-On, Risk-Off)
 - ✅ Range-aware mean reversion for Ranging regime (UPPER → SHORT, LOWER → LONG, MIDDLE → NEUTRAL)
+- ✅ Dashboard proposals judge each pair on its own trend or range, so a flat pair gets no proposal
 - ✅ Trade proposal service producing pair-specific suggestions
 - ✅ Persistent approval queue with deterministic proposal IDs
 - ✅ Proposal execution bridge (manual operator click → orchestrator)
