@@ -234,7 +234,7 @@ The **Market Data Layer** takes raw Alpha Vantage candles and computes meaningfu
 
 The **AI Intelligence Layer** sends this market context to OpenAI, which classifies the market regime (Trending, Ranging, Volatile, Risk-On, Risk-Off). A deterministic strategy recommendation engine then converts this AI output into a structured trade bias (LONG, SHORT, or NEUTRAL) using fixed rules. From those rules, a trade proposal service produces concrete trade ideas and places them into an approval queue for the operator to review.
 
-Crucially, **no AI trade ever executes automatically**. The operator must manually approve a proposal, then manually click "Execute" to send it forward.
+Crucially, **no AI trade in this flow executes automatically**. (A separate USD/CAD runner does trade unattended, on the practice account only; see `directives/autonomous_usdcad_campaign.md`.) The operator must manually approve a proposal, then manually click "Execute" to send it forward.
 
 When the operator does execute an approved proposal, the **Execution and Safety Layer** runs the request through multiple deterministic gates before it ever reaches the broker: idempotency check, crash recovery, rate limit, circuit breaker, position netting, portfolio risk evaluator, broker health, and trading on/off control. Any one of these can block a trade.
 

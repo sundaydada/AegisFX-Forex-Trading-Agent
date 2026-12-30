@@ -21,6 +21,7 @@ from typing import Dict, List
 from uuid import uuid4
 
 from autonomy_usdcad_reconcile import reconcile_closed_usdcad_trade
+from execution import trading_session
 
 PRACTICE_BASE_URL = "https://api-fxpractice.oanda.com"
 USDCAD_PIP_SIZE = 0.0001
@@ -84,7 +85,8 @@ def run_cycle(
     approval that does not return True, a missing exact approved record,
     an invalid quote or stop, or an execution result that is not a strict
     Filled success all fail closed without retry. No signal is requested
-    on the blocked-environment, mismatch, or position-open paths.
+    on the blocked-environment, mismatch, position-open, or weekend
+    paths.
 
     The broker is never used to submit or close an order; the injected
     executor is the only execution path.
@@ -135,6 +137,20 @@ def run_cycle(
         }
 
     if broker_open_count == 0 and local_filled_count == 0:
+        if not trading_session.new_entries_allowed(
+            trading_session.utc_now()
+        ):
+            return {
+                "outcome": "BLOCKED_WEEKEND_WINDOW",
+                "reason": (
+                    "No new trade opens from Friday 16:00 UTC until Sunday"
+                    " 23:00 UTC; no signal was requested."
+                ),
+                "pair": "USD/CAD",
+                "broker_open_count": broker_open_count,
+                "local_filled_count": local_filled_count,
+            }
+
         signal = signal_provider(pair="USD/CAD")
 
         trade_bias = signal.get("trade_bias")

@@ -2,7 +2,7 @@
 
 ## Scope
 
-This runbook permits one operator-reviewed trade in an OANDA practice/demo account only. The operator must remain present throughout the procedure. Unattended trading and live-money trading are prohibited. Stop immediately if any required evidence is missing, invalid, or uncertain.
+This runbook permits one operator-reviewed trade in an OANDA practice/demo account only. The operator must remain present throughout the procedure. Unattended trading is prohibited under this runbook; the only exception is the practice campaign defined in `autonomous_usdcad_campaign.md`. Live-money trading is prohibited. Stop immediately if any required evidence is missing, invalid, or uncertain.
 
 ## Preconditions
 
@@ -11,6 +11,15 @@ This runbook permits one operator-reviewed trade in an OANDA practice/demo accou
 - Never paste credentials into chat, source, logs, screenshots, or this runbook.
 - Confirm the persistent trade-state, drawdown, approval, and start-of-day NAV database paths are writable.
 - Confirm no unresolved pending trade exists.
+
+## How the dashboard chooses proposals
+
+- In a Trending market each pair follows its own trend: up gives LONG, down gives SHORT, flat gives no proposal.
+- In a Ranging market each pair uses its own place in the range: near the bottom gives LONG, near the top gives SHORT, the middle gives no proposal.
+- One pair never lends its direction to another. When pairs disagree, the overall Trade Bias shows NEUTRAL, and each pair can still have its own proposal. Read the direction beside the pair, not the overall bias.
+- Risk On and Risk Off carry no evidence for each pair, so they apply one direction to every pair.
+
+This is verified by `tests/test_trade_proposal_per_pair.py`.
 
 ## Pre-submit baseline
 
@@ -31,6 +40,7 @@ Confirm all of the following before any review or submission, without recording 
 - Apply the normal risk budget of 0.50% of NAV, reduced to 0.25% when drawdown is at least 4%.
 - Enforce maximum portfolio risk of 1.50% and maximum same-currency risk of 1.00%.
 - Enforce the daily-loss stop at 2.00%; exactly 2.00% blocks new exposure.
+- Block new trades when NAV is 10% or more below its highest recorded value.
 - Reject rather than bypass any failed gate.
 
 ## Procedure

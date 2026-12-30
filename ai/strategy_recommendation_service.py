@@ -25,6 +25,9 @@ class StrategyRecommendationService:
                         ...
                     }
                 If omitted, Ranging falls back to NEUTRAL (legacy behavior).
+                "Trending" reads each pair's measured trend (up/down/flat) the
+                same way: the regime label alone carries no direction, so
+                missing, flat, or conflicting trends give NEUTRAL.
 
         Returns:
             {
@@ -33,7 +36,7 @@ class StrategyRecommendationService:
                 "risk_mode": "NORMAL" | "REDUCED" | "AVOID",
                 "reason": str,
                 "execution_allowed": bool,
-                "per_pair_bias": Dict[str, str]  # only present for Ranging w/ context
+                "per_pair_bias": Dict[str, str]  # Trending and Ranging only
             }
         """
 
@@ -76,10 +79,22 @@ class StrategyRecommendationService:
 
         # Rule 3: Trending regime — momentum strategy
         if regime == "Trending":
+            per_pair_bias = {
+                pair: {"up": "LONG", "down": "SHORT"}.get(
+                    ctx.get("trend"), "NEUTRAL"
+                )
+                for pair, ctx in (market_context or {}).items()
+            }
+            # Top-level bias needs every directional pair to agree, exactly
+            # as in the Ranging rule below.
+            directions = set(per_pair_bias.values()) - {"NEUTRAL"}
+            trend_bias = directions.pop() if len(directions) == 1 else "NEUTRAL"
+            recommendation["per_pair_bias"] = per_pair_bias
+
             if confidence >= 70:
                 recommendation.update({
                     "recommended_strategy": "Momentum_v1",
-                    "trade_bias": "LONG",
+                    "trade_bias": trend_bias,
                     "risk_mode": "NORMAL",
                     "reason": f"Strong trending regime with {confidence}% confidence",
                     "execution_allowed": True,
@@ -87,7 +102,7 @@ class StrategyRecommendationService:
             else:
                 recommendation.update({
                     "recommended_strategy": "Momentum_v1",
-                    "trade_bias": "LONG",
+                    "trade_bias": trend_bias,
                     "risk_mode": "REDUCED",
                     "reason": f"Trending but moderate confidence ({confidence}%)",
                     "execution_allowed": True,

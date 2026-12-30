@@ -2,8 +2,9 @@
 
 Drives the proven MVP unchanged: build_dependencies for practice-only
 wiring, check_readiness as a hard gate, run_cycle for one autonomous
-decision, and reconcile_closed_usdcad_trade to confirm a closure. It
-adds no trading, sizing, or risk logic of its own.
+decision, and reconcile_closed_usdcad_trade to confirm a closure. Its
+only order of its own is closing a campaign trade before the weekend.
+It stops when the maximum drawdown halt is reported.
 
 A trade counts only when the broker confirms CLOSED and the local row
 is reconciled. The campaign stops permanently at the target and never
@@ -33,9 +34,11 @@ from autonomy_usdcad_campaign import (
 from autonomy_usdcad_cycle import run_cycle
 from autonomy_usdcad_reconcile import reconcile_closed_usdcad_trade
 from autonomy_usdcad_wiring import build_dependencies, check_readiness
+from execution import trading_session
 
 CAMPAIGN_STATE_PATH = "autonomy_usdcad_campaign_state.json"
 POLL_SECONDS = 60.0
+HALTED_MAX_DRAWDOWN = "HALTED_MAX_DRAWDOWN"
 
 # Persistence-only shaping for the observational context. Model text is
 # unbounded and the state file is rewritten every pass, so it is capped
@@ -68,6 +71,32 @@ SAFE_NO_ACTION_OUTCOMES = frozenset(
         "NO_RECONCILIATION",
     }
 )
+
+
+def _flatten_for_weekend(broker, state, broker_positions, filled):
+    """Close the campaign's own trade. None when it is not ours to close.
+
+    Only one unambiguous USD/CAD position, matched to one local row this
+    campaign opened, is ever closed. The next pass reconciles and counts
+    it. A failed close is tried again on the next normal poll.
+    """
+    if len(broker_positions) != 1 or len(filled) != 1:
+        return None
+
+    position = broker_positions[0]
+    trade_id = str(filled[0].get("broker_trade_id") or "")
+    context = (state.get("open_context") or {}).get(trade_id)
+    if position.get("currency_pair") != "USD/CAD" or context is None:
+        return None
+
+    result = broker.close_position(
+        "USD/CAD", position["units"], position["direction"]
+    )
+    if result.get("status") != "SUCCESS":
+        return f"WEEKEND_FLATTEN_FAILED: {result.get('reason')}"
+
+    context["exit_reason"] = "WEEKEND_FLATTEN"
+    return "WEEKEND_FLATTENED"
 
 
 def local_filled_trades(state_manager) -> list:
@@ -138,6 +167,14 @@ def run_one_pass(*, dependencies, state, broker_positions, filled) -> str:
 
     # 2. A live position means wait; never a second simultaneous trade.
     if broker_positions or filled:
+        if trading_session.must_flatten_for_weekend(
+            trading_session.utc_now()
+        ):
+            flattened = _flatten_for_weekend(
+                dependencies["broker"], state, broker_positions, filled
+            )
+            if flattened is not None:
+                return flattened
         return "POSITION_PRESENT"
 
     # 3. Flat, and only then, one autonomous cycle.
@@ -149,6 +186,13 @@ def run_one_pass(*, dependencies, state, broker_positions, filled) -> str:
         executor=dependencies["executor"],
     )
     outcome = result.get("outcome")
+
+    execution = result.get("execution_result")
+    if (
+        isinstance(execution, dict)
+        and execution.get("halt_reason") == "MAX_DRAWDOWN"
+    ):
+        return HALTED_MAX_DRAWDOWN
 
     if outcome == "PROPOSAL_EXECUTED":
         broker_result = (
@@ -214,7 +258,7 @@ def run_campaign(
     state_path=CAMPAIGN_STATE_PATH,
     sleep=time.sleep,
 ) -> dict:
-    """Poll until the campaign completes.
+    """Poll until the campaign completes or hits the drawdown halt.
 
     A single broker, network, or ledger failure must not end an
     unattended campaign. A failed pass took no trading action and
@@ -254,7 +298,7 @@ def run_campaign(
             flush=True,
         )
 
-        if is_complete(state):
+        if is_complete(state) or status == HALTED_MAX_DRAWDOWN:
             break
 
         sleep(POLL_SECONDS)
@@ -289,7 +333,10 @@ def main():
 
     summary = run_campaign(dependencies=dependencies, state=state)
 
-    print("CAMPAIGN_COMPLETE", flush=True)
+    print(
+        "CAMPAIGN_COMPLETE" if is_complete(state) else "CAMPAIGN_HALTED",
+        flush=True,
+    )
     print(summary, flush=True)
 
 

@@ -264,9 +264,6 @@ def test_measured_zero_drawdown_is_forwarded_without_defaulting():
     assert harness["drawdown_provider"].calls == [harness["snapshot"]]
     assert harness["bridge"].calls[0]["drawdown_fraction"] == 0.0
 
-    _, upper_boundary = _execute(drawdown=1.0)
-    assert upper_boundary["bridge"].calls[0]["drawdown_fraction"] == 1.0
-
 
 def test_quote_timestamp_at_bounded_future_skew_is_accepted():
     quote = _quote(timestamp=_NOW_UTC + timedelta(seconds=5))
@@ -465,3 +462,18 @@ def test_invalid_clock_and_quote_age_policy_never_dispatch():
     ):
         result, harness = _execute(max_quote_age_seconds=invalid_age)
         _assert_failure(result, harness, "quote age", "max quote age", "age")
+
+
+@pytest.mark.parametrize("drawdown", [0.10, 0.25, 1.0])
+def test_maximum_drawdown_halts_before_the_bridge(drawdown):
+    result, harness = _execute(drawdown=drawdown)
+
+    _assert_failure(result, harness, "maximum drawdown halt")
+    assert result["halt_reason"] == "MAX_DRAWDOWN"
+
+
+def test_drawdown_just_below_the_halt_still_trades():
+    result, harness = _execute(drawdown=math.nextafter(0.10, 0.0))
+
+    assert result["success"] is True
+    assert len(harness["bridge"].calls) == 1

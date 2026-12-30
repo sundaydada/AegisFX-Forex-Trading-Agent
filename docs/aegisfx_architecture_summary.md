@@ -6,7 +6,7 @@ A reference document for explaining the AegisFX system to managers, investors, a
 
 ## What The System Does
 
-AegisFX is an AI-assisted forex trading system that uses live market data, AI regime analysis, and deterministic risk governance to surface trade ideas, allow a human operator to approve them, and execute them on the OANDA brokerage. It is designed to never act autonomously — every trade requires explicit human approval.
+AegisFX is an AI-assisted forex trading system that uses live market data, AI regime analysis, and deterministic risk governance to surface trade ideas, allow a human operator to approve them, and execute them on the OANDA brokerage. Trades from the operator dashboard require explicit human approval. A separate USD/CAD runner trades unattended, on the practice account only, under `directives/autonomous_usdcad_campaign.md`.
 
 The system produces three operational outputs:
 
@@ -59,6 +59,7 @@ The system produces three operational outputs:
 - ✅ OpenAI integration (model: gpt-4.1-mini) for market regime classification
 - ✅ Deterministic strategy recommendation rules (Trending, Ranging, Volatile, Risk-On, Risk-Off)
 - ✅ Range-aware mean reversion for Ranging regime (UPPER → SHORT, LOWER → LONG, MIDDLE → NEUTRAL)
+- ✅ Dashboard proposals judge each pair on its own trend or range, so a flat pair gets no proposal
 - ✅ Trade proposal service producing pair-specific suggestions
 - ✅ Persistent approval queue with deterministic proposal IDs
 - ✅ Proposal execution bridge (manual operator click → orchestrator)
@@ -171,7 +172,7 @@ The alternative — building these classifiers ourselves with classical models �
 These are the points to emphasize when presenting the system to Ali (or any non-engineer stakeholder).
 
 ### Opening
-- **"AegisFX is a working forex trading system built around a strict principle: the AI suggests, deterministic code decides, and a human must approve every trade. We've spent the last several weeks building this end-to-end."**
+- **"AegisFX is a working forex trading system built around a strict principle: the AI suggests, deterministic code decides, and a human approves every trade outside the USD/CAD practice campaign. We've spent the last several weeks building this end-to-end."**
 
 ### What's Working
 - The full pipeline is live: market data → AI → strategy → proposal → human approval → safety gates → broker execution → state persistence → dashboard → investor reports.
@@ -179,12 +180,13 @@ These are the points to emphasize when presenting the system to Ali (or any non-
 - The dashboard shows every panel a trading operator needs: P&L, positions, risk exposure, AI signal, approval queue, alerts.
 
 ### Architecture Highlights
-- **Two human clicks separate the AI from any trade.** No autonomous execution ever happens. The AI cannot place a trade on its own — by design.
+- **Two human clicks separate the AI from any dashboard proposal.** The exception is the autonomous USD/CAD campaign, which runs on the practice account only and passes the same risk gates.
 - **Every trade attempt passes seven deterministic gates** (idempotency, rate limit, circuit breaker, netting, risk, broker health, trading toggle) before reaching the broker.
 - **State persists in SQLite** so a crash or restart doesn't lose trades, and reconciliation resolves stuck PENDING entries on the next startup.
 - **The AI is contained.** It produces structured output that deterministic code consumes. If OpenAI hallucinates, our rule engine rejects illegal regimes silently. If OpenAI is down, the system shows UNKNOWN and refuses to trade.
 
 ### Honest Numbers
+- **Autonomous USD/CAD campaign (August 9 to September 3, 2026):** 50 closed practice trades, 30% win rate, net loss 5,164.48 CAD. It has not shown an edge. The figures below are from June 2026, before that campaign.
 - **37 closed trades** in the ledger. Most are from random-trade testing during early development, not AI-driven.
 - **43.2% win rate**, **-$312 cumulative** at this point — the baseline before AI trading is fully validated.
 - **0 AI-driven trades have closed yet.** That's the gap we're now in a position to close.

@@ -5,6 +5,9 @@ from numbers import Real
 STANDARD_RISK_FRACTION = 0.005
 REDUCED_RISK_FRACTION = 0.0025
 MODERATE_DRAWDOWN_THRESHOLD = 0.04
+# At or beyond this fall from the high-water NAV, no new trade may open.
+HALT_DRAWDOWN_FRACTION = 0.10
+# Upper bound for valid input only; this is not a risk limit.
 MAX_DRAWDOWN_FRACTION = 1.0
 
 

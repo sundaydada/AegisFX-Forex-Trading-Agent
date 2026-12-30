@@ -71,6 +71,19 @@ def _parse_quote_price(field_name: str, value) -> float:
     return parsed
 
 
+def _top_of_book(field_name: str, levels):
+    """Best price of one side of the book; OANDA lists the best first."""
+    if (
+        not isinstance(levels, list)
+        or not levels
+        or not isinstance(levels[0], Mapping)
+    ):
+        raise ValueError(
+            f"quote field {field_name!r} must be a nonempty price list"
+        )
+    return _parse_quote_price(field_name, levels[0].get("price"))
+
+
 def _parse_quote_time(value) -> datetime:
     if not isinstance(value, str):
         raise ValueError("quote field 'time' must be an RFC3339 string")
@@ -408,7 +421,11 @@ class OandaBroker(BrokerInterface):
 
     def get_quote(self, pair: str) -> Dict:
         """
-        Fetch a live closeout bid/ask quote for a repo-format pair.
+        Fetch the best tradeable bid/ask for a repo-format pair.
+
+        Uses the top of the book, where a market order fills. The
+        closeoutBid/closeoutAsk fields are wider valuation prices and
+        put stops and targets about 3 pips away from the real entry.
 
         Args:
             pair: Currency pair in repository format, e.g. "EUR/USD"
@@ -453,11 +470,14 @@ class OandaBroker(BrokerInterface):
                 f" got {entry_instrument!r}"
             )
 
-        bid = _parse_quote_price("closeoutBid", entry.get("closeoutBid"))
-        ask = _parse_quote_price("closeoutAsk", entry.get("closeoutAsk"))
+        if entry.get("tradeable") is False:
+            raise ValueError(f"quote for {instrument} is not tradeable")
+
+        bid = _top_of_book("bids", entry.get("bids"))
+        ask = _top_of_book("asks", entry.get("asks"))
         if ask < bid:
             raise ValueError(
-                "quote closeoutAsk must not be below closeoutBid"
+                "quote ask must not be below bid"
             )
 
         timestamp = _parse_quote_time(entry.get("time"))

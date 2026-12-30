@@ -540,8 +540,11 @@ with ai_col:
 
     if pair_analysis:
         st.caption("Per-Pair Analysis")
+        per_pair_bias = recommendation.get("per_pair_bias") or {}
         for pair, note in pair_analysis.items():
-            st.markdown(f"**{pair}** — {note}")
+            pair_bias = per_pair_bias.get(pair)
+            bias_label = f" ({pair_bias})" if pair_bias else ""
+            st.markdown(f"**{pair}**{bias_label} — {note}")
 
 st.divider()
 

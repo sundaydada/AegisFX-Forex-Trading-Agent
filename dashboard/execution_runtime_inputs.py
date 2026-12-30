@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Dict, Optional
 
 from brokers.broker_interface import AccountSnapshot
+from execution.risk_budget import HALT_DRAWDOWN_FRACTION
 
 _VALID_DIRECTIONS = ("LONG", "SHORT")
 _JPY_PIP_SIZE = 0.01
@@ -225,6 +226,14 @@ def execute_approved_proposal_with_runtime_inputs(
             "Invalid drawdown evidence: drawdown_fraction must be a finite"
             " number between 0.0 and 1.0 inclusive"
         )
+
+    if drawdown_fraction >= HALT_DRAWDOWN_FRACTION:
+        halted = _failure(
+            f"Maximum drawdown halt: drawdown {drawdown_fraction:.2%} has"
+            f" reached the {HALT_DRAWDOWN_FRACTION:.0%} limit"
+        )
+        halted["halt_reason"] = "MAX_DRAWDOWN"
+        return halted
 
     resolved = ExecutionRuntimeInputs(
         account_snapshot=account_snapshot,

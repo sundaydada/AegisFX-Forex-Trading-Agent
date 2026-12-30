@@ -1,5 +1,7 @@
 # AegisFX Trading System — Status Report
 
+> **Historical snapshot from 2026-05-25.** Autonomous practice trading was added later; see `directives/autonomous_usdcad_campaign.md`.
+
 **Date:** 2026-05-25
 **Environment:** OANDA Demo Account
 **Author:** Sunday Dada (Colaberry Internship)
