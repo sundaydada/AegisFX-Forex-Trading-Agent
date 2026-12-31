@@ -7,6 +7,7 @@ from numbers import Real
 from typing import Dict, List
 from brokers.broker_interface import AccountSnapshot, BrokerInterface
 from brokers.broker_health import BrokerHealthMonitor
+from execution.instrument_rules import is_exact_size, size_text
 
 
 def _parse_account_number(
@@ -223,10 +224,13 @@ class OandaBroker(BrokerInterface):
             }
 
         position_size = order["position_size"]
-        if type(position_size) is not int or position_size <= 0:
+        units_precision = order.get("units_precision", 0)
+        if not is_exact_size(position_size, units_precision):
             return {
                 "execution_status": "Rejected",
-                "reason": "Position size must be an exact positive integer",
+                "reason": "Position size must be an exact positive integer"
+                if units_precision == 0
+                else "Position size must be a positive number of size steps",
             }
 
         stop_loss_price = order["stop_loss_price"]
@@ -254,10 +258,9 @@ class OandaBroker(BrokerInterface):
             }
 
         instrument = order["currency_pair"].replace("/", "_")
-        signed_units = (
-            str(position_size)
-            if direction == "Long"
-            else str(-position_size)
+        signed_units = size_text(
+            position_size if direction == "Long" else -position_size,
+            units_precision,
         )
 
         payload = {
@@ -372,6 +375,26 @@ class OandaBroker(BrokerInterface):
                 })
 
         return positions
+
+    def get_open_trades(self) -> List:
+        """Every open trade with its own id. Reads only."""
+        data = self._make_request("/openTrades")
+        trades = data.get("trades")
+        if not isinstance(trades, list):
+            raise RuntimeError("Malformed response: missing 'trades' field")
+        return [
+            {
+                "broker_trade_id": str(trade["id"]),
+                "currency_pair": trade["instrument"].replace("_", "/"),
+                "direction": (
+                    "Long" if float(trade["currentUnits"]) > 0 else "Short"
+                ),
+                "units": abs(float(trade["currentUnits"])),
+                "open_price": float(trade["price"]),
+                "open_time": trade["openTime"],
+            }
+            for trade in trades
+        ]
 
     def get_account_snapshot(self) -> AccountSnapshot:
         data = self._make_request("/summary", "GET", None)
@@ -575,14 +598,17 @@ class OandaBroker(BrokerInterface):
             },
         }
 
-    def _closed_trade_from_transactions(self, trade_id: str) -> Dict:
+    def _closed_trade_from_transactions(
+        self, trade_id: str, currency_pair: str = "USD/CAD"
+    ) -> Dict:
         """Rebuild one CLOSED trade from read-only transaction history.
 
         Reached only when /trades/{id} answers 404 NO_SUCH_TRADE. It
         requires exactly one ORDER_FILL whose tradesClosed names this
-        exact trade id on USD/CAD, with a usable close price, close
-        time, and realized P/L. Missing, ambiguous, malformed, or
-        non-USD/CAD evidence fails closed rather than guessing.
+        exact trade id on the expected pair, USD/CAD unless the caller
+        names another, with a usable close price, close time, and
+        realized P/L. Missing, ambiguous, malformed, or other-pair
+        evidence fails closed rather than guessing.
         """
 
         try:
@@ -655,11 +681,11 @@ class OandaBroker(BrokerInterface):
 
         transaction, closed = closing[0]
 
-        if transaction.get("instrument") != "USD_CAD":
+        if transaction.get("instrument") != currency_pair.replace("/", "_"):
             return {
                 "lookup_status": "MALFORMED",
                 "reason": (
-                    "the closing transaction is not USD/CAD:"
+                    f"the closing transaction is not {currency_pair}:"
                     f" {transaction.get('instrument')!r}"
                 ),
             }
@@ -703,7 +729,7 @@ class OandaBroker(BrokerInterface):
         return {
             "lookup_status": "FOUND",
             "broker_trade_id": wanted,
-            "currency_pair": "USD/CAD",
+            "currency_pair": currency_pair,
             "state": "CLOSED",
             "open_price": open_price,
             "open_time": open_time,
@@ -715,8 +741,14 @@ class OandaBroker(BrokerInterface):
             "closing_transaction_ids": [str(transaction.get("id", ""))],
         }
 
-    def get_trade_details(self, trade_id: str) -> Dict:
-        """Look up and normalize one OANDA Trade by its Trade ID."""
+    def get_trade_details(
+        self, trade_id: str, currency_pair: str = "USD/CAD"
+    ) -> Dict:
+        """Look up and normalize one OANDA Trade by its Trade ID.
+
+        currency_pair is only used when the trade has to be rebuilt from
+        the transaction history.
+        """
 
         if not isinstance(trade_id, str) or not trade_id.strip():
             return {
@@ -732,7 +764,9 @@ class OandaBroker(BrokerInterface):
             # exact signal earns a transaction-history reconstruction;
             # every other error fails closed.
             if "404" in message and "NO_SUCH_TRADE" in message:
-                return self._closed_trade_from_transactions(trade_id)
+                return self._closed_trade_from_transactions(
+                    trade_id, currency_pair
+                )
             return {
                 "lookup_status": "ERROR",
                 "reason": message,
@@ -774,10 +808,19 @@ class OandaBroker(BrokerInterface):
             "closing_transaction_ids": closing_transaction_ids,
         }
 
-    def close_position(self, currency_pair: str, units: float, direction: str) -> Dict:
+    def close_position(
+        self,
+        currency_pair: str,
+        units: float,
+        direction: str,
+        units_precision: int = 0,
+    ) -> Dict:
         """
         Close a position by sending the opposite market order.
         Long → send Short. Short → send Long.
+
+        units_precision is only given for contracts that trade in parts
+        of a unit. Without it, units are rounded to a whole number.
         """
 
         instrument = currency_pair.replace("/", "_")
@@ -791,18 +834,27 @@ class OandaBroker(BrokerInterface):
         # Convert into OANDA-valid integer units. Reject pre-flight if
         # the rounded count is 0 (e.g. caller tried to close a position
         # that was never broker-valid in the first place).
-        normalized = OandaBroker._normalize_oanda_units(close_units)
-        if not normalized["ok"]:
-            return {
-                "status": "FAILED",
-                "reason": normalized["reason"],
-            }
+        if units_precision:
+            if not is_exact_size(abs(close_units), units_precision):
+                return {
+                    "status": "FAILED",
+                    "reason": f"Cannot close {units!r} units exactly",
+                }
+            units_to_send = size_text(close_units, units_precision)
+        else:
+            normalized = OandaBroker._normalize_oanda_units(close_units)
+            if not normalized["ok"]:
+                return {
+                    "status": "FAILED",
+                    "reason": normalized["reason"],
+                }
+            units_to_send = str(normalized["value"])
 
         payload = {
             "order": {
                 "type": "MARKET",
                 "instrument": instrument,
-                "units": str(normalized["value"]),
+                "units": units_to_send,
                 "timeInForce": "FOK",
                 "positionFill": "REDUCE_ONLY",
             }
