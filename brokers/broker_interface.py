@@ -26,7 +26,10 @@ class BrokerInterface(ABC):
             order: Order details (pair, direction, size, stop_loss, take_profit)
 
         Returns:
-            Order result (status, fill_price, order_id, timestamp)
+            Order result (status, fill_price, order_id, timestamp).
+            execution_status is "Filled", "Rejected" if the order was
+            certainly not carried out, or "Unknown" if no clear answer came
+            back. An unknown order may be open at the broker.
         """
         pass
 

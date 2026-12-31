@@ -558,15 +558,18 @@ class TradeOrchestrator:
         })
 
         # Step 4: Map execution status to trade lifecycle status
+        reason = risk_decision["reason"]
         if execution_result["execution_status"] == "Filled":
             trade_status = "FILLED"
         else:
             trade_status = "FAILED"
+            # The broker knows why an order failed. The risk check does not.
+            reason = execution_result.get("reason") or reason
 
         # Build final result before any state mutation
         final_result = {
             "approval_status": "Approved" if trade_status == "FILLED" else "Failed",
-            "reason": risk_decision["reason"],
+            "reason": reason,
             "execution_result": execution_result,
         }
 
@@ -578,6 +581,11 @@ class TradeOrchestrator:
             self._metrics["successful_trades"] += 1
         else:
             self._metrics["failed_trades"] += 1
+
+        if execution_result["execution_status"] == "Unknown":
+            # The trade may be open at the broker, so a person has to look.
+            self._metrics["exception_trades"] += 1
+            self._trigger_alert(f"{reason} request_id: {request_id}")
 
         self._check_failure_rate()
 
@@ -643,6 +651,16 @@ class TradeOrchestrator:
                     "event": "reconcile_broker_error",
                     "request_id": request_id,
                     "error_message": str(e),
+                })
+                continue
+
+            if broker_response.get("execution_status") == "Unknown":
+                # Silence is not a no. The trade stays pending, and the next
+                # start asks again until the time limit above is over.
+                logger.error({
+                    "event": "reconcile_broker_error",
+                    "request_id": request_id,
+                    "error_message": broker_response.get("error_message"),
                 })
                 continue
 

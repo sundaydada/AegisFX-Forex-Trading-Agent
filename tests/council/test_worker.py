@@ -85,7 +85,7 @@ class FakeBroker:
         )
         if self.lose_answers:
             self.silent = self.silent_after_order
-            raise TimeoutError("timed out")
+            return {"execution_status": "Unknown", "reason": "no clear answer"}
         return {
             "execution_status": "Filled", "broker_trade_id": trade_id,
             "fill_price": self.trades[trade_id]["open_price"], "timestamp": self._stamp(),
@@ -97,7 +97,7 @@ class FakeBroker:
     def get_open_trades(self):
         if self.silent:
             self.silent -= 1
-            raise TimeoutError("timed out")
+            raise RuntimeError("OANDA did not answer: timed out")
         return self.open_now()
 
     def _finish(self, trade, price):
@@ -570,10 +570,53 @@ def test_a_refused_close_is_tried_again_until_it_works(make_desk):
     assert not desk.journal.open_trades("practice")
 
 
-def test_an_order_whose_answer_got_lost_is_not_left_alone(make_desk):
+@pytest.mark.parametrize("silent", [0, 1])
+def test_a_close_whose_answer_got_lost_is_settled_by_the_broker(make_desk, silent):
+    """silent is the number of questions after the close without an answer."""
+    desk = make_desk("practice")
+    trade, now = _first_trade(desk)
+    close_position, details = desk.broker.close_position, desk.broker.get_trade_details
+
+    def lose_answer(*args, **kwargs):
+        if not desk.broker.open_now():
+            return {"status": "FAILED", "reason": "nothing to reduce"}
+        close_position(*args, **kwargs)
+        desk.broker.silent = silent
+        return {"status": "UNKNOWN", "reason": "no clear answer"}
+
+    def look_up(*args, **kwargs):
+        if desk.broker.silent:
+            desk.broker.silent -= 1
+            return {"lookup_status": "ERROR", "reason": "timed out"}
+        return details(*args, **kwargs)
+
+    desk.broker.close_position, desk.broker.get_trade_details = lose_answer, look_up
+    evening = pd.Timestamp(trade["day"], tz="America/New_York") + pd.Timedelta(hours=16, minutes=1)
+    after = evening.tz_convert("UTC").to_pydatetime()
+    for second in (0, 5, 40) if silent else (0,):
+        desk.look(after + timedelta(seconds=second))
+    assert not desk.broker.open_now() and not desk.journal.open_trades("practice")
+    (closed,) = desk.journal.finished("practice")
+    (there,) = desk.broker.trades.values()
+    assert closed["profit"] == there["realized_pl"]
+    assert {row["status"] for row in desk.ledger.get_all_trades()} == {"CLOSED"}
+    if not silent:  # the critic would blame the stop for a loss
+        assert closed["close_reason"] == "the session ended"
+
+
+@pytest.mark.parametrize("raises", [False, True])
+def test_an_order_whose_answer_got_lost_is_not_left_alone(make_desk, raises):
     good, bad = make_desk("practice"), make_desk("practice")
     _, now = _first_trade(good)
     bad.broker.lose_answers = True
+    place_order = bad.broker.place_order
+
+    def break_off(order):
+        place_order(order)
+        raise ConnectionError("cut")
+
+    if raises:  # not from this broker any more, but it must be safe too
+        bad.broker.place_order = break_off
     bad.look(now)
     assert len(bad.broker.orders) == 1
     assert not bad.broker.get_open_trades()  # found and closed at once
@@ -605,10 +648,9 @@ def test_an_order_that_is_filled_late_is_found_too(make_desk):
     place_order = bad.broker.place_order
 
     def slow_server(order):
-        try:
-            place_order(order)
-        finally:
-            bad.broker.trades["101"]["state"] = "ON ITS WAY"
+        answer = place_order(order)
+        bad.broker.trades["101"]["state"] = "ON ITS WAY"
+        return answer
 
     bad.broker.place_order = slow_server
     bad.look(now)

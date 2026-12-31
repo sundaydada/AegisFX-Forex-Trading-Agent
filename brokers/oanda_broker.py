@@ -1,3 +1,5 @@
+import http.client
+import urllib.error
 import urllib.request
 import json
 import math
@@ -8,6 +10,23 @@ from typing import Dict, List
 from brokers.broker_interface import AccountSnapshot, BrokerInterface
 from brokers.broker_health import BrokerHealthMonitor
 from execution.instrument_rules import is_exact_size, size_text
+
+# How an answer breaks off: silence, a cut connection or half a reply. Python
+# turns only a connection that cannot be made into a URLError. It passes these
+# on as they are. TimeoutError and the connection errors are OSErrors.
+BROKEN_ANSWERS = (
+    OSError,
+    http.client.BadStatusLine,
+    http.client.IncompleteRead,
+)
+
+
+class OutcomeUnknown(RuntimeError):
+    """The request went out, but no clear answer came back.
+
+    OANDA may have acted on it all the same. An order may have been filled
+    and a trade may have been closed, so neither may be called refused.
+    """
 
 
 def _parse_account_number(
@@ -129,20 +148,37 @@ class OandaBroker(BrokerInterface):
 
         try:
             with urllib.request.urlopen(req, data, timeout=10) as response:
-                result = json.loads(response.read().decode("utf-8"))
-                self.health.report_success()
-                return result
+                answer = response.read()
         except urllib.error.HTTPError as e:
-            error_body = e.read().decode("utf-8") if e.fp else ""
+            try:
+                error_body = e.read().decode("utf-8") if e.fp else ""
+            except (*BROKEN_ANSWERS, ValueError):
+                error_body = "(the text of the error did not arrive)"
             self.health.report_failure(f"API error {e.code}: {error_body}")
-            raise RuntimeError(
+            # From 500 on this is no refusal. A server failed or gave up
+            # waiting, and the request may still have been carried out.
+            error = OutcomeUnknown if e.code >= 500 else RuntimeError
+            raise error(
                 f"OANDA API error {e.code}: {error_body}"
             )
         except urllib.error.URLError as e:
+            # No connection, or it broke while sending. Either way OANDA
+            # never got a whole request, so it cannot have acted on it.
             self.health.report_failure(f"Connection error: {str(e.reason)}")
             raise RuntimeError(
                 f"OANDA connection error: {str(e.reason)}"
             )
+        except BROKEN_ANSWERS as e:
+            self.health.report_failure(f"No answer: {str(e)}")
+            raise OutcomeUnknown(f"OANDA did not answer: {str(e)}")
+
+        try:
+            result = json.loads(answer.decode("utf-8"))
+        except ValueError as e:
+            self.health.report_failure(f"Unreadable answer: {str(e)}")
+            raise OutcomeUnknown(f"OANDA's answer cannot be read: {str(e)}")
+        self.health.report_success()
+        return result
 
     @staticmethod
     def _normalize_oanda_units(units) -> Dict:
@@ -202,7 +238,35 @@ class OandaBroker(BrokerInterface):
             }
         return {"ok": True, "value": rounded}
 
+    @staticmethod
+    def _unknown_order(why) -> Dict:
+        return {
+            "execution_status": "Unknown",
+            "reason": (
+                "OANDA gave no clear answer to this order, so it may have"
+                " been filled. Look at the open trades at OANDA before doing"
+                f" anything else. ({str(why)[:200]})"
+            ),
+        }
+
+    @staticmethod
+    def _unknown_close(why) -> Dict:
+        return {
+            "status": "UNKNOWN",
+            "reason": (
+                "OANDA gave no clear answer to this close, so the trade may"
+                " already be closed. Look at the open trades at OANDA before"
+                f" doing anything else. ({str(why)[:200]})"
+            ),
+        }
+
     def place_order(self, order: Dict) -> Dict:
+        """Send one market order with its protective stop.
+
+        execution_status is "Filled", "Rejected" if the order was certainly
+        not carried out, or "Unknown" if it may have been. An order is
+        never sent a second time here.
+        """
         required_fields = [
             "currency_pair",
             "direction",
@@ -292,6 +356,8 @@ class OandaBroker(BrokerInterface):
 
         try:
             data = self._make_request("/orders", method="POST", body=payload)
+        except OutcomeUnknown as e:
+            return self._unknown_order(e)
         except RuntimeError as e:
             return {
                 "execution_status": "Rejected",
@@ -314,10 +380,9 @@ class OandaBroker(BrokerInterface):
 
         fill = data.get("orderFillTransaction")
         if not fill:
-            return {
-                "execution_status": "Rejected",
-                "reason": "Malformed response: missing orderFillTransaction",
-            }
+            return self._unknown_order(
+                "Malformed response: missing orderFillTransaction"
+            )
 
         try:
             return {
@@ -333,10 +398,7 @@ class OandaBroker(BrokerInterface):
                 "timestamp": fill.get("time", ""),
             }
         except (ValueError, TypeError) as e:
-            return {
-                "execution_status": "Rejected",
-                "reason": f"Failed to parse fill data: {str(e)}",
-            }
+            return self._unknown_order(f"Failed to parse fill data: {str(e)}")
 
     def get_open_positions(self) -> List:
         try:
@@ -546,6 +608,11 @@ class OandaBroker(BrokerInterface):
 
         try:
             data = self._make_request(f"/transactions/{request_id}")
+        except OutcomeUnknown as e:
+            return {
+                "execution_status": "Unknown",
+                "error_message": str(e),
+            }
         except RuntimeError as e:
             error_msg = str(e)
             if "404" in error_msg:
@@ -819,6 +886,10 @@ class OandaBroker(BrokerInterface):
         Close a position by sending the opposite market order.
         Long → send Short. Short → send Long.
 
+        status is "SUCCESS", "FAILED" if this close was certainly not
+        carried out, or "UNKNOWN" if it may have been. Sending it again is
+        safe, because REDUCE_ONLY can never open a position.
+
         units_precision is only given for contracts that trade in parts
         of a unit. Without it, units are rounded to a whole number.
         """
@@ -862,6 +933,8 @@ class OandaBroker(BrokerInterface):
 
         try:
             data = self._make_request("/orders", method="POST", body=payload)
+        except OutcomeUnknown as e:
+            return self._unknown_close(e)
         except RuntimeError as e:
             return {
                 "status": "FAILED",
@@ -884,10 +957,9 @@ class OandaBroker(BrokerInterface):
 
         fill = data.get("orderFillTransaction")
         if not fill:
-            return {
-                "status": "FAILED",
-                "reason": "Malformed response: missing orderFillTransaction",
-            }
+            return self._unknown_close(
+                "Malformed response: missing orderFillTransaction"
+            )
 
         return {
             "status": "SUCCESS",

@@ -1375,3 +1375,40 @@ def test_dashboard_close_handlers_persist_broker_close_evidence():
             handler_call_names
             & {"execute", "executemany", "commit", "update_trade"}
         ), f"{label} must not write to the trade database directly"
+
+
+def test_the_outcome_of_orders_and_closes_stays_until_it_is_read():
+    """An ordinary st.error can vanish when the page draws itself again."""
+    tree = _app_tree()
+    assert len(_calls_named([tree], "render_broker_notices")) == 1, (
+        "the page must show the kept notices exactly once"
+    )
+
+    confirm = _function_def(tree, "_confirm_approved_proposal")
+    (execute,) = _calls_named([confirm], _CONTROLLER_FUNCTION)
+
+    def _after_execution(name):
+        return [
+            call
+            for call in _calls_named([confirm], name)
+            if call.lineno > execute.lineno
+        ]
+
+    assert len(_after_execution("keep_notice")) == 2, (
+        "a raised error and a failed result must both be kept"
+    )
+    assert not _after_execution("error")
+
+    handlers = _button_close_handlers(tree)
+    assert len(handlers) == 2
+    for handler in handlers:
+        assert _calls_named([handler], "keep_notice")
+        assert not _calls_named([handler], "error")
+
+    cycles = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Try) and _calls_named(node.body, "run_cycle")
+    ]
+    assert len(cycles) == 1, "a silent broker must not break the page"
+    assert _calls_named(cycles[0].handlers, "keep_notice")

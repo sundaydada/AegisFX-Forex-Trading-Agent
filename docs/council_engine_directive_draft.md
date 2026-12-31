@@ -93,7 +93,7 @@ The drawdown halt blocks new trades. Restarting does not clear it. Find the caus
 - **The program stops while a trade is open.** The stop stays at the broker, but nothing else closes the trade. Start the council again soon, or close the trade in the OANDA practice portal.
 - **An order gets no answer, or the program stops in the second it is sent.** Every order is written down before it is sent. If it does not end up in the journal as a trade, the council looks for it at the broker as soon as it can, and closes it.
 - **The evening work fails.** Learning, review and plan are done again until all of them are complete. Until then nothing new is opened.
-- **A close is refused.** It tries again at every look and writes one note. Close the trade by hand if this lasts.
+- **A close is refused or gets no answer.** It tries again at every look and writes one note. If the trade turns out to be closed already, it is written down with the broker's numbers. Close the trade by hand if this lasts.
 - **Broker and journal disagree.** No new trade is opened until they agree.
 - **Prices are missing or old.** It does not trade on them.
 - **A market closes without notice.** The calendar knows regular holidays only. A trade is then closed when prices return.

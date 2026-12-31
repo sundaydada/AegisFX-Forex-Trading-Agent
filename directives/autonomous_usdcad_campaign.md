@@ -59,8 +59,10 @@ The weekend close only touches a position this campaign opened. It depends on th
 ## Edge cases
 
 - A failed poll is logged and skipped. The next poll is the only retry.
+- `BLOCKED_EXECUTION_FAILED` is followed by the reason. If OANDA gave no clear answer, the order may have been filled. The runner never sends it again. The next poll compares OANDA with the local ledger before anything new is opened.
+- `BLOCKED_STATE_MISMATCH` means that OANDA and the local ledger show a different number of open positions, for example after an order whose answer got lost. No trade is placed while they differ. The position at OANDA keeps its stop and target, but the campaign does not count it and does not close it before the weekend. Close it by hand in the practice portal before Friday 20:00 UTC, and write its result down, because the campaign's net result leaves it out.
 - `WEEKEND_FLATTEN_FAILED` means the position is still open. The runner tries again each minute until the end of Friday UTC. Close it by hand if it persists.
-- If broker and local state disagree, no trade is placed.
+- `WEEKEND_FLATTEN_UNKNOWN` means the close was sent, but no clear answer came back. The next poll finds out. If the trade is closed, it is counted with the exit reason `WEEKEND_FLATTEN_UNCONFIRMED`. If it is still open, the close is sent again, which can never open a position.
 - Market holidays are not detected. The weekend rules follow the calendar week only, so a position can be held through a holiday closure.
 
 ## Verification
@@ -69,6 +71,7 @@ The weekend close only touches a position this campaign opened. It depends on th
 - `tests/test_dashboard_execution_runtime_inputs.py`: drawdown halt boundary.
 - `tests/test_strategy_recommendation_trend.py`: trend direction.
 - `tests/test_oanda_quote_provider.py`: tradeable quote.
+- `tests/test_oanda_silent_connection.py`: orders and weekend closes without an answer, through the real order path.
 
 ## Learnings from campaign USDCAD_MVP_50_01
 

@@ -96,7 +96,23 @@ Confirm all of the following before any review or submission, without recording 
 
    The freshly recalculated units and risk amount are the confirmation-time values. The earlier reviewed values are indicative only and are not guaranteed broker-fill values.
 
-   A failed confirmation means no broker order was submitted. Read the displayed error, correct the cause, and perform a new review. Never bypass, weaken, or repeatedly click through this check.
+   A result other than a filled order stays in view until you press `I have checked this`. Its first words say what is certain:
+   - `Execution failed` means that the order was not carried out. A check of this project refused it, OANDA refused it, or it never reached OANDA. Read the reason, correct the cause, and perform a new review. Never bypass, weaken, or repeatedly click through this check.
+   - `Execution unknown` means that the order may have been filled. So does any text with `Execution error` or `Orchestrator error`. Follow the next section.
+
+## When OANDA does not answer
+
+OANDA can fill an order while its answer gets lost on the way. The system never sends an order twice. If the same proposal is confirmed again, it only shows the stored result. It cannot find out what became of the order, so a person has to look:
+
+1. Do not approve, confirm, or close anything else.
+2. Open the OANDA DEMO portal. Look in the open trades and in the activity list for this pair, direction, and number of units at that minute.
+3. If the trade is there, it carries the protective stop that was sent with the order. AegisFX does not list this trade under Current Positions, does not count its risk, and will not close it. Close it in the portal and confirm zero broker exposure as described under Closure.
+4. If it is still not there after one minute, the order was not filled.
+5. Press `I have checked this`. Another attempt needs a new proposal with its own approval.
+
+`Close unknown` after a close button means that the trade may already be closed. Look in the portal in the same way. If the trade is still open, close it there. If it is closed, the position that remains on the dashboard is a reconciliation issue, as described under Closure.
+
+This is verified by `tests/test_oanda_silent_connection.py` and `tests/test_dashboard_broker_notices.py`.
 
 ## Verification evidence
 

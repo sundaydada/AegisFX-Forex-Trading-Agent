@@ -150,7 +150,7 @@ The dashboard has a page called **Council** with the same information and charts
 | A look failed, 10 in a row | No connection, or OANDA is down | Check the internet. It keeps trying by itself. |
 | OANDA answered 401 | The API key is no longer valid | Create a new practice key at OANDA and save it in `.env` |
 | No answer for one market | Prices for this market are missing | Nothing. The other markets go on. |
-| Could not close yet, will keep trying | OANDA refused the close | If it lasts more than a few minutes, close the trade in the OANDA portal |
+| Could not close yet, will keep trying | OANDA refused the close or did not answer | If it lasts more than a few minutes, close the trade in the OANDA portal |
 | Trouble with an order: it had been filled and was closed | The connection dropped while an order was sent | Nothing. If it happens often, check the internet connection. |
 | The critic is braking | Real trades do worse than the same trades in the replay. Something is broken, or real costs are higher than assumed. | Find the cause first. Do not restart it in the hope that it goes away. |
 | The broker shows a trade the council did not open | Somebody or something else trades on this account | Close that trade. Until then the council opens nothing. |

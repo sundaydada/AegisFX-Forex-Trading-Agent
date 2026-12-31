@@ -207,6 +207,11 @@ class PracticeBook:
             SIDE_WORDS[trade["side"]],
             units_precision=rules.units_precision,
         )
+        if result.get("status") == "UNKNOWN":
+            # The close may have worked. Then the broker shows it closed.
+            found = self.find_exit(trade, None)
+            if found.closed:
+                return found
         if result.get("status") != "SUCCESS":
             return Exit(False, reason=str(result.get("reason")))
         return self._settle(trade, result["close_price"], _moment(result["timestamp"]))
