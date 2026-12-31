@@ -33,6 +33,7 @@ from dashboard.reviewed_execution_controller import (
 from market_data.alpha_vantage_price_feed import get_fx_price, get_fx_intraday
 from market_data.market_context import build_market_context
 from dashboard.approval_snapshot import load_approval_queue_snapshot
+from dashboard.broker_notices import keep_notice, render_broker_notices
 from dashboard.production_view import (
     render_approved_proposal_row,
     render_pending_proposal_row,
@@ -108,6 +109,7 @@ st.set_page_config(
 apply_dashboard_theme(st)
 
 st.title("AegisFX Trading Dashboard")
+render_broker_notices(st)
 
 # --- Connect to broker (used by multiple panels) ---
 from brokers.broker_health import BrokerHealthMonitor
@@ -326,14 +328,15 @@ with pos_col:
                     )
                     print(f"State updated to CLOSED: {rid}")
                 else:
-                    print(f"Broker close FAILED: {rid} — {result.get('reason')}")
-                    close_errors.append(f"{pair}: {result.get('reason')}")
+                    status = str(result.get("status"))  # FAILED or UNKNOWN
+                    print(f"Broker close {status}: {rid} — {result.get('reason')}")
+                    close_errors.append(
+                        f"Close {status.lower()}: {pair}: {result.get('reason')}"
+                    )
 
-            if close_errors:
-                for err in close_errors:
-                    st.error(f"Close failed: {err}")
-            else:
-                st.rerun()
+            for err in close_errors:
+                keep_notice(st, err)
+            st.rerun()
 
         # Per-pair close buttons
         open_pairs = sorted(set(
@@ -370,14 +373,15 @@ with pos_col:
                                 )
                                 print(f"State updated to CLOSED: {rid}")
                             else:
-                                print(f"Broker close FAILED: {rid} — {result.get('reason')}")
-                                close_errors.append(f"{pair_name}: {result.get('reason')}")
+                                status = str(result.get("status"))  # FAILED or UNKNOWN
+                                print(f"Broker close {status}: {rid} — {result.get('reason')}")
+                                close_errors.append(
+                                    f"Close {status.lower()}: {pair_name}: {result.get('reason')}"
+                                )
 
-                        if close_errors:
-                            for err in close_errors:
-                                st.error(f"Close failed: {err}")
-                        else:
-                            st.rerun()
+                        for err in close_errors:
+                            keep_notice(st, err)
+                        st.rerun()
     else:
         st.info("No open positions.")
 
@@ -857,16 +861,27 @@ if approved_proposals:
                 now_utc=datetime.now(timezone.utc),
             )
         except Exception as e:
-            st.error(f"Execution error: {str(e)}")
+            # It may have come after the order, so nothing is claimed here.
+            keep_notice(
+                st,
+                f"Execution error: {proposal.get('pair')}: {str(e)}. Look at"
+                " the open trades at OANDA before doing anything else.",
+            )
         else:
             if isinstance(result, dict) and result.get("success") is True:
                 st.session_state.pop(preview_key, None)
                 st.success(f"Executed: {result.get('message', '')}")
             else:
-                failure_message = ""
+                failure_message, answer = "", {}
                 if isinstance(result, dict):
                     failure_message = str(result.get("message", ""))
-                st.error(f"Execution failed: {failure_message}")
+                    answer = result.get("execution_result") or {}
+                unknown = answer.get("execution_status") == "Unknown"
+                keep_notice(
+                    st,
+                    f"Execution {'unknown' if unknown else 'failed'}:"
+                    f" {proposal.get('pair')}: {failure_message}",
+                )
 
         st.rerun()
 
@@ -1561,24 +1576,34 @@ if st.button("Run One Autonomous Cycle"):
         st.error("DEMO_BLOCKED_READINESS")
         st.write(readiness.get("failures"))
     else:
-        st.session_state["autonomous_usdcad_last_result"] = run_cycle(
-            broker=dependencies["broker"],
-            state_manager=dependencies["state_manager"],
-            signal_provider=dependencies["signal_provider"],
-            proposal_queue=dependencies["proposal_queue"],
-            executor=dependencies["executor"],
-        )
+        st.session_state.pop("autonomous_usdcad_last_result", None)
+        try:
+            st.session_state["autonomous_usdcad_last_result"] = run_cycle(
+                broker=dependencies["broker"],
+                state_manager=dependencies["state_manager"],
+                signal_provider=dependencies["signal_provider"],
+                proposal_queue=dependencies["proposal_queue"],
+                executor=dependencies["executor"],
+            )
+        except Exception as e:
+            keep_notice(
+                st,
+                f"The cycle broke off: {str(e)}. Look at the open trades at"
+                " OANDA before doing anything else.",
+            )
+            st.rerun()
 
 autonomous_result = st.session_state.get("autonomous_usdcad_last_result")
 if autonomous_result:
     st.write("**Last cycle result**")
 
     autonomous_signal = autonomous_result.get("signal") or {}
-    autonomous_execution = (
-        autonomous_result.get("execution_result") or {}
-    ).get("execution_result") or {}
+    autonomous_answer = autonomous_result.get("execution_result") or {}
+    autonomous_execution = autonomous_answer.get("execution_result") or {}
 
     st.write(f"Outcome: {autonomous_result.get('outcome')}")
+    if autonomous_answer.get("success") is False:
+        st.error(f"Order: {autonomous_answer.get('message')}")
     st.write(f"Signal bias: {autonomous_signal.get('trade_bias')}")
     st.write(f"Confidence: {autonomous_signal.get('confidence')}")
     st.write(f"Proposal ID: {autonomous_result.get('proposal_id')}")

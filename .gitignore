@@ -14,3 +14,4 @@ logs/
 *.db-wal
 *.db-shm
 autonomy_usdcad_campaign_state.json
+*.db-journal

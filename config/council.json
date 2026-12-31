@@ -1,0 +1,83 @@
+{
+  "design_version": "2.0",
+  "sessions": {
+    "US":    {"timezone": "America/New_York",   "open": "09:30", "close": "16:00", "calendar": "us", "block": "west"},
+    "OIL":   {"timezone": "America/New_York",   "open": "09:00", "close": "14:30", "calendar": "us", "block": "west"},
+    "NYFX":  {"timezone": "America/New_York",   "open": "08:00", "close": "16:30", "calendar": "us", "block": "west"},
+    "LON":   {"timezone": "Europe/London",      "open": "08:00", "close": "16:30", "calendar": "uk", "block": "west"},
+    "DE":    {"timezone": "Europe/Berlin",      "open": "09:00", "close": "17:30", "calendar": "europe", "block": "west"},
+    "TOK":   {"timezone": "Asia/Tokyo",         "open": "09:00", "close": "15:00", "calendar": "japan", "block": "asia"},
+    "SYD":   {"timezone": "Australia/Sydney",   "open": "10:00", "close": "16:00", "calendar": "australia", "block": "asia"},
+    "HK":    {"timezone": "Asia/Hong_Kong",     "open": "09:30", "close": "16:00", "calendar": "hong_kong", "block": "asia"}
+  },
+  "markets": [
+    {"instrument": "SPX500_USD", "session": "US",   "group": "index",     "name": "S&P 500"},
+    {"instrument": "NAS100_USD", "session": "US",   "group": "index",     "name": "Nasdaq 100"},
+    {"instrument": "US30_USD",   "session": "US",   "group": "index",     "name": "Dow Jones 30"},
+    {"instrument": "US2000_USD", "session": "US",   "group": "index",     "name": "Russell 2000"},
+    {"instrument": "DE30_EUR",   "session": "DE",   "group": "index",     "name": "Germany 30"},
+    {"instrument": "EU50_EUR",   "session": "DE",   "group": "index",     "name": "Europe 50"},
+    {"instrument": "FR40_EUR",   "session": "DE",   "group": "index",     "name": "France 40"},
+    {"instrument": "UK100_GBP",  "session": "LON",  "group": "index",     "name": "UK 100"},
+    {"instrument": "JP225_USD",  "session": "TOK",  "group": "index",     "name": "Japan 225"},
+    {"instrument": "JP225_USD",  "session": "US",   "group": "index",     "name": "Japan 225 (New York hours)"},
+    {"instrument": "AU200_AUD",  "session": "SYD",  "group": "index",     "name": "Australia 200"},
+    {"instrument": "HK33_HKD",   "session": "HK",   "group": "index",     "name": "Hong Kong 33"},
+    {"instrument": "WTICO_USD",  "session": "OIL",  "group": "commodity", "name": "US crude oil"},
+    {"instrument": "BCO_USD",    "session": "OIL",  "group": "commodity", "name": "Brent crude oil"},
+    {"instrument": "BCO_USD",    "session": "LON",  "group": "commodity", "name": "Brent crude oil (London hours)"},
+    {"instrument": "NATGAS_USD", "session": "OIL",  "group": "commodity", "name": "Natural gas"},
+    {"instrument": "XAU_USD",    "session": "LON",  "group": "commodity", "name": "Gold (London hours)"},
+    {"instrument": "XAU_USD",    "session": "NYFX", "group": "commodity", "name": "Gold (New York hours)"},
+    {"instrument": "XAG_USD",    "session": "LON",  "group": "commodity", "name": "Silver (London hours)"},
+    {"instrument": "XAG_USD",    "session": "NYFX", "group": "commodity", "name": "Silver (New York hours)"},
+    {"instrument": "XCU_USD",    "session": "LON",  "group": "commodity", "name": "Copper (London hours)"},
+    {"instrument": "XCU_USD",    "session": "NYFX", "group": "commodity", "name": "Copper (New York hours)"},
+    {"instrument": "EUR_USD",    "session": "LON",  "group": "currency",  "name": "Euro against US dollar"},
+    {"instrument": "GBP_USD",    "session": "LON",  "group": "currency",  "name": "British pound against US dollar"},
+    {"instrument": "USD_JPY",    "session": "TOK",  "group": "currency",  "name": "US dollar against Japanese yen"},
+    {"instrument": "USD_CAD",    "session": "NYFX", "group": "currency",  "name": "US dollar against Canadian dollar"},
+    {"instrument": "AUD_USD",    "session": "TOK",  "group": "currency",  "name": "Australian dollar against US dollar"},
+    {"instrument": "USD_CHF",    "session": "LON",  "group": "currency",  "name": "US dollar against Swiss franc"},
+    {"instrument": "NZD_USD",    "session": "TOK",  "group": "currency",  "name": "New Zealand dollar against US dollar"},
+    {"instrument": "EUR_JPY",    "session": "LON",  "group": "currency",  "name": "Euro against Japanese yen"},
+    {"instrument": "GBP_JPY",    "session": "LON",  "group": "currency",  "name": "British pound against Japanese yen"}
+  ],
+  "committee": {
+    "looks": [7, 14, 30, 60],
+    "bands": [0.75, 1.0, 1.25, 1.5, 2.0, 2.5],
+    "exit_rules": [0, 1, 2],
+    "learning_rate": 0.08,
+    "fresh_start_share": 0.002,
+    "enter_at": 0.5,
+    "leave_below": 0.25,
+    "max_trades_per_day": 3,
+    "stop_distance": 0.75,
+    "stop_look": 30
+  },
+  "inventor": {
+    "seats": 24,
+    "vote_share": 0.25,
+    "every_days": 63,
+    "first_after_days": 504,
+    "newcomers": 6,
+    "tries": 60,
+    "record_days": 2000,
+    "seed": 1
+  },
+  "desk": {
+    "evidence_half_life_days": 1000,
+    "doubt_years": 4.0,
+    "shared_belief": 0.5,
+    "full_size_at_sharpe": 0.5,
+    "base_risk": 0.0035,
+    "correlation_half_life_days": 250,
+    "recent_half_life_days": 40,
+    "clip_r": 3.0
+  },
+  "costs": {
+    "slippage_share_of_spread": 0.25,
+    "minimum_slippage": 0.00002,
+    "stop_slippage": 0.00005
+  }
+}

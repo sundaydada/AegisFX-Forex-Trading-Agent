@@ -78,7 +78,8 @@ def _flatten_for_weekend(broker, state, broker_positions, filled):
 
     Only one unambiguous USD/CAD position, matched to one local row this
     campaign opened, is ever closed. The next pass reconciles and counts
-    it. A failed close is tried again on the next normal poll.
+    it. A failed close is tried again on the next normal poll. So is a
+    close without an answer, because it can never open a position.
     """
     if len(broker_positions) != 1 or len(filled) != 1:
         return None
@@ -92,7 +93,13 @@ def _flatten_for_weekend(broker, state, broker_positions, filled):
     result = broker.close_position(
         "USD/CAD", position["units"], position["direction"]
     )
+    if result.get("status") == "UNKNOWN":
+        # If the close went through, the next pass counts the trade with
+        # this reason. If not, the next close overwrites it.
+        context["exit_reason"] = "WEEKEND_FLATTEN_UNCONFIRMED"
+        return f"WEEKEND_FLATTEN_UNKNOWN: {result.get('reason')}"
     if result.get("status") != "SUCCESS":
+        context.pop("exit_reason", None)
         return f"WEEKEND_FLATTEN_FAILED: {result.get('reason')}"
 
     context["exit_reason"] = "WEEKEND_FLATTEN"
@@ -175,6 +182,14 @@ def run_one_pass(*, dependencies, state, broker_positions, filled) -> str:
             )
             if flattened is not None:
                 return flattened
+        if len(broker_positions) != len(filled):
+            # For example after an order whose answer got lost. Such a trade
+            # is not counted and not closed before the weekend, so say it.
+            return (
+                f"BLOCKED_STATE_MISMATCH: OANDA shows {len(broker_positions)}"
+                f" open position(s), the local ledger {len(filled)}. Nothing"
+                " is opened or closed while they differ. Look at OANDA."
+            )
         return "POSITION_PRESENT"
 
     # 3. Flat, and only then, one autonomous cycle.
@@ -193,6 +208,10 @@ def run_one_pass(*, dependencies, state, broker_positions, filled) -> str:
         and execution.get("halt_reason") == "MAX_DRAWDOWN"
     ):
         return HALTED_MAX_DRAWDOWN
+
+    if outcome == "BLOCKED_EXECUTION_FAILED" and isinstance(execution, dict):
+        # The log has to say why, above all when the order may be filled.
+        return f"{outcome}: {execution.get('message')}"
 
     if outcome == "PROPOSAL_EXECUTED":
         broker_result = (
