@@ -126,6 +126,8 @@ Three things guard the time in between:
 
 **Double click `AegisFX.cmd` in the project folder.** A black window opens, and then the app. In a terminal, `python council.py app` does the same. The app also opens in any browser on this computer at http://127.0.0.1:8600/. No other computer can reach it.
 
+For a shortcut on the desktop, right click the file and choose "Show more options", "Send to", "Desktop". A matching icon is `dashboard/live/AegisFX.ico`.
+
 On a new computer three things have to be done once:
 
 1. Install Python 3.11, and tick "Add Python to PATH" while doing so.
