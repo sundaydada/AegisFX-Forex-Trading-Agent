@@ -1,5 +1,6 @@
 """The journal, the price cache, the price reader and the critic."""
 
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
@@ -314,11 +315,12 @@ def test_the_review_tells_the_truth_about_a_bad_day():
     ]
     edge = judge_edge(_record(0.0004, 0.0004, 0.0004, 0))
     story, facts = _review(trades=trades, replayed={"A": -0.98, "B": 0.5}, edge=edge)
-    assert "-300.00 CAD" in story and "without real orders" in story
+    assert "I made 1 trade on paper, without real orders, for a result of -300.00 CAD." in story
+    assert "Alpha: 1 trade lost 300.00 CAD, 100% of what a trade risks." in story
     assert "Alpha: the breakout failed" in story
-    assert "Beta: I missed a trade the replay made (+0.50 R)" in story
+    assert "Beta: I missed a trade the replay made (+50% of what a trade risks)." in story
     assert "Beta: I trust it less, 50% to 10%" in story
-    assert "Tomorrow I may trade Alpha." in story
+    assert "On the next trading day I may trade Alpha." in story
     assert "5.0% below its highest value" in story
     assert facts["gaps"] == {"A": pytest.approx(-0.02), "B": pytest.approx(-0.5)}
     assert edge.words in story
@@ -330,6 +332,35 @@ def test_the_review_of_a_quiet_day_claims_nothing():
     assert "I made no trades today." in story
     assert "nothing to compare yet" in story and "too few years to say" in story
     assert facts["trades"] == 0 and facts["gaps"] == {}
+
+
+def test_the_review_needs_no_dictionary():
+    trades = [
+        {"market": "B", "profit": 150.0, "result_r": 0.5, "side": 1, "close_reason": "x"},
+        {"market": "B", "profit": -30.0, "result_r": -0.1, "side": 1, "close_reason": "x"},
+    ]
+    practised = [{"day": f"2026-10-{n:02}", "result_r": 0.2} for n in range(1, 13)]
+    story, facts = _review(
+        trades=trades, replayed={"B": 0.75}, verdict=judge_execution([-0.02, 0.0]),
+        after={"A": _row(risk=0.001), "B": _row(risk=0.003)},
+        apprentice=judge_apprentice(practised),
+    )
+    assert "I made 2 trades on paper" in story and "+120.00 CAD" in story
+    assert "Beta: 2 trades gained 120.00 CAD, 40% of what a trade risks." in story
+    assert "Beta: worse than the replay by 35% of what a trade risks." in story
+    assert "Over 2 comparisons with the replay the average difference is -1% of" in story
+    assert "After 12 trades its average day brought +20% of what a trade risks" in story
+    assert not re.search(r"\d R\b", story)   # a unit that only traders know
+    # The day after this one can be a holiday or the weekend.
+    assert "tomorrow" not in story.lower()
+    # The market with the most money comes first.
+    assert "On the next trading day I may trade Beta and Alpha." in story
+    assert facts["funded"] == ["B", "A"]
+
+    better, _ = _review(trades=trades, replayed={"B": 0.1})
+    assert "Beta: better than the replay by 30% of what a trade risks." in better
+    nobody, _ = _review(after={"A": _row(risk=0), "B": _row(risk=0)})
+    assert "No market has earned any money to trade with." in nobody
 
 
 # Figures

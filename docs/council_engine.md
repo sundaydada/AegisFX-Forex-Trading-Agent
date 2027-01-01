@@ -23,23 +23,23 @@ There is no mode for real money.
 2. **The cause was found.** Design 1.0 made trades bigger or smaller depending on the kind of day. That had looked very good on the old years. On the new ones it turned a year of plus 17% into plus 0.5%.
 3. **Design 2.0 leaves that part out.** Nothing was added. Because this choice was made after seeing every year, no old price can prove design 2.0. Only new days can. That is what watch mode is for.
 
-This is design 2.0 on past prices, after costs and inside every risk limit:
+This is design 2.0 on past prices, after costs and inside every risk limit, as the council worked it out on the evening of December 31, 2026:
 
 | Year | Result | Year | Result | Year | Result |
 |------|--------|------|--------|------|--------|
-| 2012 | +15.6% | 2017 | +3.4% | 2022 | +3.3% |
-| 2013 | +12.7% | 2018 | +19.0% | 2023 | +8.0% |
-| 2014 | +6.8% | 2019 | +0.3% | 2024 | +17.2% |
-| 2015 | minus 3.1% | 2020 | +8.7% | 2025 | minus 1.0% |
-| 2016 | +0.1% | 2021 | +9.3% | 2026 | minus 1.4% |
+| 2012 | +15.5% | 2017 | +4.1% | 2022 | +3.4% |
+| 2013 | +12.7% | 2018 | +19.7% | 2023 | +8.0% |
+| 2014 | +4.8% | 2019 | +0.3% | 2024 | +17.5% |
+| 2015 | minus 3.0% | 2020 | +8.6% | 2025 | minus 3.2% |
+| 2016 | +0.2% | 2021 | +9.4% | 2026 | minus 1.4% |
 
 That is about 6% a year on average, with a Sharpe a little above 0.9 and a worst fall of about 8%.
 
 Read this table with four warnings in mind:
 
-* **The last two years were slightly negative.** If nothing had changed, two years no better than these would come up only about 4 times in 100. So the edge may be fading. The rule was published in 2024, and when many people use a rule, it often stops working. The council notices that, but slowly, see "It lets go slowly" below. It cannot create an edge that is no longer there.
+* **The last two years lost money, 2.2% a year.** If nothing had changed, two years no better than these would come up only about 2 times in 100. That is hardly bad luck, so the edge is probably fading. The rule was published in 2024, and when many people use a rule, it often stops working. The council notices that, but slowly, see "It lets go slowly" below. It cannot create an edge that is no longer there.
 * **Most of the profit came from a few strong years.** If the future is like a random mix of the past, one year ahead lands between minus 4% and plus 19% nine times out of ten, and about one year in six loses money.
-* **A single year is a rough number.** The council measures its costs again every evening. A change of only 2% in the assumed costs moved the year 2025 from minus 1.0% to minus 3.7%. With costs 50% higher the average falls to about 4% a year, and with doubled costs to about 3%.
+* **A single year is a rough number.** The council measures its costs again every evening. A slightly different cost can push a vote just above or below one half, and then a whole trade appears or disappears. In 49 replays with costs up to 4% lower or higher, the year 2025 came out between minus 3.5% and minus 0.8%, mostly close to minus 3.2%. The answer about bad luck moved between 1 and 4 times in 100. With costs 50% higher the average falls to about 4% a year, and with doubled costs to about 3%.
 * **If there is an edge, it is in stock indices.** The same rule lost money after costs in every currency pair that was tested.
 
 ### Ideas that were tested and dropped
@@ -77,7 +77,7 @@ The rule comes from a paper by Zarattini, Aziz and Barbon (2024). Most of the ti
 
 ### A day at work, in UTC
 
-1. **21:40, the evening before.** It downloads new prices, learns from the finished day, writes its review and makes the plan for tomorrow. This takes a few minutes.
+1. **21:40, the evening before.** It downloads new prices, learns from the finished day, writes its review and makes the plan for the next trading day. This takes a few minutes.
 2. **Every half hour while a market is open.** It counts the votes and decides: buy, sell, hold, leave or wait. Every decision goes into the journal with its reason, also the decision to do nothing.
 3. **Before every entry.** It checks the limits, the spread, the age of the price and how far price has moved since the half hour. If something is wrong it stays out and writes down why.
 4. **All the time.** Looking after open trades comes first, before learning and before new trades. Every trade has a protective stop from the first second.
@@ -103,9 +103,9 @@ In the replay the desk moved its trust like this:
 
 | Market | From | To |
 |--------|------|----|
-| S&P 500 | 100% in January 2025 | 24% in December 2026, after a losing year |
-| US crude oil | 79% in January 2020 | 0% in January 2023 |
-| Nasdaq 100 | 22% in January 2018 | 100% in July 2021, after four earning years in a row |
+| S&P 500 | 100% in January 2025 | 21% in December 2026, after a losing year |
+| US crude oil | 74% in January 2020 | 0% in January 2023 |
+| Nasdaq 100 | 23% in January 2018 | 100% in July 2021, after four earning years in a row |
 
 So it does follow the market, but over years and not over weeks. If an edge disappears, trust in that market falls to half after about five years. If the market even loses its costs, it takes about three. This is on purpose. Two years of results say little: a good idea can have two bad years by bad luck, and a worthless idea looks good after two years about half of the time. A council that reacts faster would mostly run after luck.
 
@@ -122,31 +122,78 @@ Three things guard the time in between:
 * Send orders to the practice account without approval, or touch real money at all.
 * Pay the apprentice, or add a market.
 
-## Running it
+## The app
 
-Work from the project folder. The practice keys must be in `.env` as `OANDA_DEMO_API_KEY` and `OANDA_ACCOUNT_ID`.
+**Double click `AegisFX.cmd` in the project folder.** A black window opens, and then the app. In a terminal, `python council.py app` does the same. The app also opens in any browser on this computer at http://127.0.0.1:8600/. No other computer can reach it.
+
+For a shortcut on the desktop, right click the file and choose "Show more options", "Send to", "Desktop". A matching icon is `dashboard/live/AegisFX.ico`.
+
+On a new computer three things have to be done once:
+
+1. Install Python 3.11, and tick "Add Python to PATH" while doing so.
+2. In the project folder run `python -m pip install numpy==1.24.3 pandas==1.5.3 python-dotenv==1.0.0 tzdata==2025.2`. These are the versions it was tested with.
+3. Put the practice keys into `.env` as `OANDA_DEMO_API_KEY` and `OANDA_ACCOUNT_ID`.
+
+The first start downloads prices since 2010 and takes several minutes. The app shows how far it is.
+
+Keep the black window open, because it is the engine room. Closing it stops the app and the council that works on paper. Closing the app's own window stops nothing. Double click the file again to bring it back.
+
+| Page | The questions it answers |
+|------|--------------------------|
+| **Today** | What does the council expect right now? What has it done today? How is the money doing? A line below the headline warns while the council's own check says that its rules got worse. |
+| **Trades** | Which trades did it make, how did they end, and why? Every trade leads to its map. |
+| **Diary** | What does the council think of its own work? This is the review it writes every evening. |
+| **Track record** | Is the live result normal for this design? How did it do on past prices? What is missing before it may use the practice account? |
+
+What the app does by itself:
+
+* It starts the council in watch mode when none is at work, and starts it again when it stops. It leaves a council alone that somebody else started, and it never starts practice mode.
+* It keeps the computer awake while it is plugged in. On battery, or with the lid closed, the computer can still fall asleep. Then nobody looks after the trades.
+* It only reads. It has no way to place an order or to change a decision.
+
+### How to read the map
+
+The large picture on the first page is a map of one market on one day.
+
+* **The line with the dots** is the price. Every dot is a vote, one each half hour. It is coloured while the council holds a trade.
+* **Every thin line** is the price at which one member votes. The more lines the price has crossed, the more votes there are, and the deeper the colour of the land becomes.
+* **The blue river** is the usual range. Nobody votes there.
+* **Above the green line** half of all votes are for buying, so the council buys. **Below the purple line** it sells.
+* **The bar at the next half hour** shows what the next vote brings at which price.
+
+Beside the map sits the council itself. Every circle is one member, and a larger circle has more votes. Diamonds are members the council invented. Those who vote to sell sit on the left, those who vote to buy on the right. Point at a member to see its rule and its two lines on the map. Point at the map to look back at an earlier vote, or press "Play the day".
+
+## Running it from a terminal
+
+Work from the project folder.
 
 | Command | What it does |
 |---------|--------------|
-| `python council.py watch` | Starts it on paper. The first start downloads prices since 2010 and takes several minutes. Stop it with Ctrl and C. |
+| `python council.py app` | Opens the app and keeps the council at work on paper |
+| `python council.py watch` | Starts the council on paper without the app. Stop it with Ctrl and C. |
 | `python council.py status` | What it believes, plans and holds now |
 | `python council.py review` | Its latest evening review |
 | `python council.py replay` | The design on past prices, year by year |
 | `python council.py approve` | Records your approval for the practice account |
 | `python council.py practice` | Trades the practice account. Refuses until everything required is in place. |
 
-The dashboard has a page called **Council** with the same information and charts: `python -m streamlit run dashboard/app.py`.
+Only one council can run at a time. A second one refuses to start.
 
 **The computer must stay on and awake.** The council does not run in the cloud. When it stops, it can be started again at any moment. It rebuilds what it knows from prices and reaches the same decisions as if it had never stopped.
 
 ### Once a day
 
-1. Open the Council page, or run `python council.py status`. It should say that it is at work.
-2. Read the review of the evening before. Look at "Did I trade the way I was tested?" first, then at "Is my edge still alive?".
-3. If the page shows a problem, look it up here:
+1. Open the app. The top of the page should say "At work on paper".
+2. Read the newest page of the diary. Look at "Did I trade the way I was tested?" first, then at "Is my edge still alive?".
+3. If you see a problem, look it up here:
 
 | Message | Meaning | What to do |
 |---------|---------|------------|
+| The app is not running any more | The black window was closed, or the computer was restarted | Double click `AegisFX.cmd`. The page goes on by itself. |
+| The council is not at work | It stopped, and the app is about to start it again | Wait a minute. If it keeps stopping, read the end of `logs/council_watch.log`. |
+| The council is learning | It works through the latest prices, after every start and every evening | Wait a few minutes |
+| There are no live prices | OANDA does not answer | Check the internet. The app keeps asking. |
+| Another program uses port 8600 | The app cannot open its address | Close the other program, or restart the computer |
 | A look failed, 10 in a row | No connection, or OANDA is down | Check the internet. It keeps trying by itself. |
 | OANDA answered 401 | The API key is no longer valid | Create a new practice key at OANDA and save it in `.env` |
 | No answer for one market | Prices for this market are missing | Nothing. The other markets go on. |
@@ -155,6 +202,7 @@ The dashboard has a page called **Council** with the same information and charts
 | The critic is braking | Real trades do worse than the same trades in the replay. Something is broken, or real costs are higher than assumed. | Find the cause first. Do not restart it in the hope that it goes away. |
 | The broker shows a trade the council did not open | Somebody or something else trades on this account | Close that trade. Until then the council opens nothing. |
 | The account is 10% below its highest value | The approved maximum loss | No new trades. A person decides what happens next. |
+| They may have stopped working | On past prices the last two years of these rules were weak | Read the yellow box on the page "Track record" |
 | Two weak years are "hardly bad luck" | The edge has probably gone | Decide whether this design goes on. Do not change numbers to make the message go away. |
 
 ## From paper to the practice account
@@ -181,6 +229,10 @@ All tests, one command, no network and no broker:
 
     python -m pytest tests -q
 
+That takes about four minutes. The tests need a few more packages, once: `python -m pip install pytest==8.4.2 streamlit==1.49.1 pyarrow==14.0.2`.
+
+The page of the app is tested in Edge or Chrome, without a window and with made up data. If neither is installed, those tests are skipped.
+
 The dress rehearsal is an extra test on real stored prices. The real worker relives past days, and every result must match the replay. In PowerShell:
 
     $env:COUNCIL_REHEARSAL = "2026-12-14:2026-12-18"
@@ -192,6 +244,7 @@ On December 31, 2026 the worker relived November 23 to December 30: 28 trading d
 
 | Place | What is there |
 |-------|---------------|
+| `AegisFX.cmd` | The file to double click |
 | `council.py` | The commands |
 | `config/council.json` | The frozen design: markets, seats, numbers |
 | `execution/council/` | All calculations. Start with `__init__.py`, which gives a reading order. |
@@ -199,10 +252,12 @@ On December 31, 2026 the worker relived November 23 to December 30: 28 trading d
 | `services/worker/council_night.py` | Learning, review and plan |
 | `services/worker/council_books.py` | Paper trading and practice orders |
 | `services/worker/council_wiring.py` | Connects the parts, and what practice mode requires |
+| `services/worker/council_keeper.py` | Keeps the council at work while the app is open |
 | `brokers/oanda_market_data.py` | Reads prices. It cannot send an order. |
-| `dashboard/council_view.py` | The Council page |
-| `tests/council/` | The tests |
+| `dashboard/live/` | The app. Start with `__init__.py`, which gives a reading order. |
+| `tests/council/`, `tests/live/` | The tests of the council and of the app |
 | `council_journal.db` | Every decision, trade, plan and review. It is the only record, so never delete it. |
+| `logs/council_watch.log` | What the council said while the app kept it at work |
 | `%LOCALAPPDATA%\AegisFX\council` | Downloaded prices. Safe to delete, they download again. |
 
 ## Known limits

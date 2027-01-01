@@ -1,0 +1,2 @@
+# Windows starts this file with a double click, so it keeps Windows line ends.
+*.cmd text eol=crlf

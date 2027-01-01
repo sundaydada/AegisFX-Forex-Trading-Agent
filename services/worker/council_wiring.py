@@ -24,6 +24,7 @@ from services.worker.council_worker import CouncilWorker
 
 ROOT = Path(__file__).resolve().parents[2]
 JOURNAL_NAME = "council_journal.db"
+LOCK_NAME = "council_lock.db"
 DIRECTIVE = Path("directives") / "council_engine.md"
 LEAST_WATCH_DAYS = 5
 APPROVAL_WORDS = "I approve practice trading"
@@ -62,6 +63,21 @@ class OnlyOne:
 
     def release(self) -> None:
         self._db.close()
+
+
+def is_council_running(root=None) -> bool:
+    """Does a council hold the lock right now? Looks without taking it."""
+    path = Path(root or ROOT) / LOCK_NAME
+    if not path.exists():
+        return False
+    db = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=0)
+    try:
+        db.execute("SELECT name FROM sqlite_master").fetchall()
+        return False
+    except sqlite3.OperationalError:
+        return True
+    finally:
+        db.close()
 
 
 class PaperAccount:
@@ -144,7 +160,7 @@ def missing_for_practice(journal: Journal, settings, root=ROOT) -> list:
     version = f"Design version: {settings.design_version}"
     if not directive.exists():
         missing.append(
-            f"{DIRECTIVE.as_posix()} does not exist, so no directive permits"
+            f"there is no {DIRECTIVE.as_posix()} yet, so no directive permits"
             " unattended trading by the council"
         )
     elif version not in directive.read_text(encoding="utf-8"):
@@ -180,7 +196,7 @@ def build(mode: str, *, root=ROOT, say=print) -> tuple:
     if mode not in ("watch", "practice"):
         raise ValueError("mode must be watch or practice")
     root, settings, keys = Path(root), load_settings(), read_credentials()
-    lock = OnlyOne(root / "council_lock.db")
+    lock = OnlyOne(root / LOCK_NAME)
     journal = Journal(root / JOURNAL_NAME)
     market_data = OandaMarketData(**keys)
     owned = [journal]

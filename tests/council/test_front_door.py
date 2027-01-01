@@ -91,12 +91,13 @@ def test_practice_mode_needs_directive_approval_and_a_clean_watch(root, journal)
     def missing():
         return " | ".join(wiring.missing_for_practice(journal, SETTINGS, root))
 
-    assert all(w in missing() for w in ("does not exist", "not been approved", "0 of 5"))
+    no_directive = "there is no directives/council_engine.md yet"
+    assert all(w in missing() for w in (no_directive, "not been approved", "0 of 5"))
     with pytest.raises(SystemExit, match="not allowed yet"):
         wiring.build("practice", root=root, say=lambda words: None)
 
     _directive(root)
-    assert "does not exist" not in missing()
+    assert no_directive not in missing()
     assert _approved(journal)
     assert "approved" not in missing()
     _watched(journal, 4)

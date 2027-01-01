@@ -1,6 +1,7 @@
 """The council's front door. Run it from the project folder.
 
-python council.py watch      trade on paper with live prices
+python council.py app        open the app, which keeps the council at work on paper
+python council.py watch      trade on paper with live prices, without the app
 python council.py status     what it believes, plans and holds right now
 python council.py review     read its latest evening review
 python council.py replay     how this design did on past prices, by year
@@ -144,9 +145,18 @@ def main(arguments=None) -> None:
     )
     parser.add_argument(
         "what",
-        choices=["watch", "practice", "status", "review", "replay", "approve"],
+        choices=["app", "watch", "practice", "status", "review", "replay", "approve"],
     )
-    what = parser.parse_args(arguments).what
+    parser.add_argument(
+        "--no-window", action="store_true", help="only for app: do not open its window"
+    )
+    chosen = parser.parse_args(arguments)
+    what = chosen.what
+    if what == "app":
+        from dashboard.live.run import run as run_app  # only the app needs this
+
+        run_app(window=not chosen.no_window, say=_say)
+        return
     if what in ("watch", "practice"):
         run(what)
         return

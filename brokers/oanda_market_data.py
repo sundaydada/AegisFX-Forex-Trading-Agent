@@ -17,6 +17,7 @@ from execution.instrument_rules import InstrumentRules
 
 PRACTICE_BASE_URL = "https://api-fxpractice.oanda.com"
 MOST_CANDLES = 5000
+HALF_HOUR = "M30"  # OANDA's name for this candle size
 
 
 @dataclass(frozen=True)
@@ -81,17 +82,19 @@ class OandaMarketData:
         )
 
     def candles(
-        self, instrument: str, *, start: datetime, count: int = MOST_CANDLES
+        self, instrument: str, *, start: datetime, count: int = MOST_CANDLES,
+        size: str = HALF_HOUR,
     ) -> list:
-        """Half hour candles from start on, oldest first.
+        """Candles from start on, oldest first.
 
         Each row is (seconds since 1970, open, high, low, close, spread,
         complete). Prices are middle prices and spread is a share of price.
-        The last row can be the half hour still in progress.
+        The last row can be the candle still in progress. The council only
+        works with half hours. Finer sizes, such as M5, are for drawing.
         """
         reply = self._get(
             f"/v3/instruments/{instrument}/candles",
-            granularity="M30",
+            granularity=size,
             price="MBA",
             count=min(count, MOST_CANDLES),
             **{"from": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")},

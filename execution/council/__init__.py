@@ -12,6 +12,7 @@ evidence      what the desk believes about each market, with doubt built in
 allocation    how belief becomes risk, inside the approved limits
 mind          runs all of the above, one day after another
 live          the same rules asked in the middle of a day: what to hold now
+chamber       how every seat votes on one day, and what another price would change
 critic        compares what happened with what was expected
 weak_close    a second idea, on trial without money
 replay        the whole design on past prices, in a few honest numbers

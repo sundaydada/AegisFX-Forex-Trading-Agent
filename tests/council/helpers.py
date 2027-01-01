@@ -73,5 +73,13 @@ def seen_at(candles: Candles, moment) -> list:
     return rows
 
 
+def known_at(candles: Candles, moment) -> Candles:
+    """The same for candles that are already joined to history."""
+    known = candles.take(candles.time <= moment.timestamp())
+    for name in ("high", "low", "close"):
+        getattr(known, name)[-1] = known.open[-1]
+    return known
+
+
 def raw_config() -> dict:
     return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))

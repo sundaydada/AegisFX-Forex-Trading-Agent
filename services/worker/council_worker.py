@@ -10,7 +10,6 @@ broker, and beliefs are rebuilt from prices, so it can be stopped and
 started again at any moment.
 """
 
-import json
 import time
 from datetime import datetime
 
@@ -24,7 +23,7 @@ from execution.council.allocation import (
 from execution.council.live import form_opinion, read_clock
 from execution.instrument_rules import round_size_down
 from execution.risk_budget import HALT_DRAWDOWN_FRACTION
-from services.worker.council_books import Order
+from services.worker.council_books import Order, result_at
 from services.worker.council_prices import LiveCandles
 
 POLL_SECONDS = 5.0
@@ -459,12 +458,9 @@ class CouncilWorker:
         return True
 
     def _write_exit(self, trade: dict, exit_, reason: str) -> None:
-        loss_per_unit = json.loads(trade["why"])["loss_per_unit"]
-        distance = abs(trade["asked_price"] - trade["stop_price"])
         profit = exit_.profit
         if profit is None:
-            gain = trade["side"] * (exit_.price - trade["open_price"])
-            profit = gain / distance * loss_per_unit * trade["units"]
+            profit = result_at(trade, exit_.price)
         self.journal.close_trade(
             trade["id"],
             closed=exit_.moment,
