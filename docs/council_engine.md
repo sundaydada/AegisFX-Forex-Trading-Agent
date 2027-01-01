@@ -42,7 +42,7 @@ Read this table with four warnings in mind:
 * **A single year is a rough number.** The council measures its costs again every evening. A slightly different cost can push a vote just above or below one half, and then a whole trade appears or disappears. In 49 replays with costs up to 4% lower or higher, the year 2025 came out between minus 3.5% and minus 0.8%, mostly close to minus 3.2%. The answer about bad luck moved between 1 and 4 times in 100. With costs 50% higher the average falls to about 4% a year, and with doubled costs to about 3%.
 * **If there is an edge, it is in stock indices.** The same rule lost money after costs in every currency pair that was tested.
 
-### Ideas that were tested and dropped
+### Ideas that were tested first
 
 All on prices up to 2023, after costs. The number is the Sharpe, where zero means nothing was earned.
 
@@ -53,10 +53,44 @@ All on prices up to 2023, after costs. The number is the Sharpe, where zero mean
 | Buying cheap currencies, measured over five years | minus 0.1 to +0.1 |
 | Trading against moves of one to five days in currencies | minus 1.5 to minus 0.4 |
 | Trading against stretched moves inside the day | below zero on average in every market |
-| Fixed hours of the day, weekend gaps, month end flows | gone in the second half of the years, or smaller than the costs |
+| Fixed hours of the day, weekend gaps, and month end flows in currencies | gone in the second half of the years, or smaller than the costs |
 | Breakouts inside the day in currencies | minus 0.6 to minus 4 |
 | Breakouts inside the day in the S&P 500 and Nasdaq 100 | about 0.65 on average, above zero in all 72 versions |
-| Buying US indices after a weak close | 0.66, then only 0.21 on 2024 to 2026, so it is the apprentice |
+| Buying US indices after a weak close | 0.66, then only 0.21 on 2024 to 2026, so it is the first apprentice |
+
+### The search for a second idea
+
+On January 1, 2027 nine more ideas were on the list. This time the rules came first, in writing:
+
+* Every idea needs a reason why somebody pays for it.
+* The average over all its versions counts, not the best version. It has to reach 0.5 on the years up to 2023.
+* Only an idea that passes gets an exam on 2024 to 2026, and it gets that exam once.
+
+| Idea | Who would pay for it | Average up to 2023 | Exam |
+|------|----------------------|------------|------|
+| Trading against the crowd of OANDA's customers | Most private traders lose | minus 0.55 | none |
+| Following price toward clusters of waiting stop orders | Traders who are forced out | not tested, because of its huge download and the weak result above | none |
+| Buying stock indices at the turn of the month | Nobody in particular, wages are invested then | 0.34, and only about 0.1 in the second half of the years | none |
+| Trends in oil, metals and grains | Producers who protect their price | 0.0, and minus 0.75 when flat over weekends | none |
+| Close relatives that drift apart, such as two oil prices | Large orders that push one of them | 0.11 before costs, minus 1.71 after | none |
+| Stock indices on the day before a Fed decision | Those who fear the news | no different from luck | none |
+| Stock indices around the day on which options end | Dealers who undo their hedges | minus 0.05 | none |
+| Dollars against yen in the morning of Japanese payment days | Importers who need dollars before 9:55 | 0.78 | **failed**, minus 0.52 |
+| Stock indices against the month, in its last days | Funds that keep fixed shares of stocks and bonds | 0.62 | passed, 0.43 |
+
+The Japanese payment days show why the exam is needed. That idea looked better than every other one in these two tables, and then it lost money in the very years in which somebody would have started to trade it.
+
+Only the last one is left. It is the second apprentice. `python council.py apprentice` recalculates the version that is at work, with real trading hours and with yields only from the moment they are published: 0.80 up to 2023 and 0.50 since then. Do not expect much from it, for five reasons:
+
+* **It is small.** At its stake on paper it earned about 1.0% a year up to 2023 and 0.4% a year since then. Its worst fall was 2.0%.
+* **Three years of exam prove little.** An idea without any value would pass this exam about one time in three.
+* **Much of the profit came from a few stormy months**, in 2011, 2015 and December 2018.
+* **Since 2017 most of it came from Mondays**, and no reason for that was found.
+* **It was published in 2025.** When many people use an idea, it often stops working.
+
+Its costs are the spread and OANDA's markup for holding overnight. Interest and dividends are left out. With them the two numbers would be 0.79 and 0.53.
+
+The exam was calculated twice, and this is why. The first calculation bought European indices on Sunday evening at Friday's closing price, which nobody could have done. The repaired one used the same rule and the same pass mark of 0.24. The exam moved from 0.41 to 0.43, and the chosen version up to 2023 from 0.81 to 0.77. A test now guards against that mistake.
 
 ## How it works
 
@@ -73,15 +107,22 @@ The rule comes from a paper by Zarattini, Aziz and Barbon (2024). Most of the ti
 | **Inventor** | Breeds new seats from the best ones every 63 trading days. |
 | **Desk** | Decides how much each market may risk. It doubts every good record, because a good record can be luck. |
 | **Critic** | Compares each trade with the replay every evening, explains losses, asks whether the edge is still alive, and can lower risk or stop new trades. |
-| **Apprentice** | A different idea that works on paper, without pay, until its live record is convincing. |
+| **Apprentices** | Two different ideas that work on paper, without pay, until their live record is convincing. |
+
+### The apprentices
+
+* **The first one** buys a US stock index when it closes near the low of its day, and sells it after a strong close. It watches every close, so it misses a trade when the computer is off.
+* **The second one** bets against the month in its last days. Pension funds and mixed funds keep fixed shares of stocks and bonds. When stocks did better than bonds during a month, these funds have to sell stocks at its end. When stocks did worse, they have to buy. The apprentice goes ahead of them in eight US and European stock indices. On each of the last six trading days of a month it looks once, half an hour before the close in New York. At the last look it is out, and it holds nothing over a weekend. It does its work in the evening from stored prices, so a computer that was off changes nothing.
+
+The review says every evening how both are doing. The judge needs 60 trading days before it says anything, and that takes the second one about a year. Only a person can give an apprentice money.
 
 ### A day at work, in UTC
 
-1. **21:40, the evening before.** It downloads new prices, learns from the finished day, writes its review and makes the plan for the next trading day. This takes a few minutes.
+1. **21:40, the evening before.** It downloads new prices, learns from the finished day, lets the second apprentice do its work, writes its review and makes the plan for the next trading day. This takes a few minutes.
 2. **Every half hour while a market is open.** It counts the votes and decides: buy, sell, hold, leave or wait. Every decision goes into the journal with its reason, also the decision to do nothing.
 3. **Before every entry.** It checks the limits, the spread, the age of the price and how far price has moved since the half hour. If something is wrong it stays out and writes down why.
 4. **All the time.** Looking after open trades comes first, before learning and before new trades. Every trade has a protective stop from the first second.
-5. **At the end of the session.** Everything is closed. The council holds nothing overnight. On Fridays no trade starts from 16:00 on, and everything is closed by 20:00. Only the apprentice may hold for a few days, on paper.
+5. **At the end of the session.** Everything is closed. The council holds nothing overnight. On Fridays no trade starts from 16:00 on, and everything is closed by 20:00. Only the apprentices may hold for longer, on paper.
 
 It stays out on days with short hours, such as the day after Thanksgiving.
 
@@ -120,7 +161,7 @@ Three things guard the time in between:
 * Raise a risk limit. The limits live outside the council, and the trade orchestrator checks every order again.
 * Change a number in `config/council.json`.
 * Send orders to the practice account without approval, or touch real money at all.
-* Pay the apprentice, or add a market.
+* Pay an apprentice, or add a market.
 
 ## The app
 
@@ -141,9 +182,9 @@ Keep the black window open, because it is the engine room. Closing it stops the 
 | Page | The questions it answers |
 |------|--------------------------|
 | **Today** | What does the council expect right now? What has it done today? How is the money doing? A line below the headline warns while the council's own check says that its rules got worse. |
-| **Trades** | Which trades did it make, how did they end, and why? Every trade leads to its map. |
+| **Trades** | Which trades did it make, how did they end, and why? Every trade leads to its map. The apprentices have their own lists below. |
 | **Diary** | What does the council think of its own work? This is the review it writes every evening. |
-| **Track record** | Is the live result normal for this design? How did it do on past prices? What is missing before it may use the practice account? |
+| **Track record** | Is the live result normal for this design? How did it do on past prices? How are the apprentices doing? What is missing before it may use the practice account? |
 
 What the app does by itself:
 
@@ -174,6 +215,7 @@ Work from the project folder.
 | `python council.py status` | What it believes, plans and holds now |
 | `python council.py review` | Its latest evening review |
 | `python council.py replay` | The design on past prices, year by year |
+| `python council.py apprentice` | The second apprentice's idea on past prices, year by year |
 | `python council.py approve` | Records your approval for the practice account |
 | `python council.py practice` | Trades the practice account. Refuses until everything required is in place. |
 
@@ -197,6 +239,7 @@ Only one council can run at a time. A second one refuses to start.
 | A look failed, 10 in a row | No connection, or OANDA is down | Check the internet. It keeps trying by itself. |
 | OANDA answered 401 | The API key is no longer valid | Create a new practice key at OANDA and save it in `.env` |
 | No answer for one market | Prices for this market are missing | Nothing. The other markets go on. |
+| The month end apprentice failed: the bond yields could not be read | FRED, the public source of this one number, does not answer | Nothing. The council works on, and the next evening catches up. |
 | Could not close yet, will keep trying | OANDA refused the close or did not answer | If it lasts more than a few minutes, close the trade in the OANDA portal |
 | Trouble with an order: it had been filled and was closed | The connection dropped while an order was sent | Nothing. If it happens often, check the internet connection. |
 | The critic is braking | Real trades do worse than the same trades in the replay. Something is broken, or real costs are higher than assumed. | Find the cause first. Do not restart it in the hope that it goes away. |
@@ -221,7 +264,7 @@ Five days show that it works as built. They do not show that it makes money. Tha
 * **The code:** change it, add a test and run all tests.
 * **The design:** a changed number in `config/council.json` makes a new design. Raise `design_version`. Approval and watch days start again. A test fails when a number changes and the version does not.
 * **A new idea:** never add it to the council directly. Let it work as an apprentice first. An idea that looks good on old prices has proven nothing, as design 1.0 showed.
-* **The years 2024 to 2026 are used up.** They were looked at while choosing design 2.0 and the apprentice. Do not use them as a test again.
+* **The years 2024 to 2026 are used up.** They were looked at while choosing design 2.0 and the first apprentice, and they were the exam in the search for the second one. Do not use them as a test again.
 
 ## Testing it
 
@@ -251,9 +294,11 @@ On December 31, 2026 the worker relived November 23 to December 30: 28 trading d
 | `services/worker/council_worker.py` | The working day |
 | `services/worker/council_night.py` | Learning, review and plan |
 | `services/worker/council_books.py` | Paper trading and practice orders |
+| `services/worker/council_apprentice.py`, `council_month_end.py` | The two apprentices at work |
 | `services/worker/council_wiring.py` | Connects the parts, and what practice mode requires |
 | `services/worker/council_keeper.py` | Keeps the council at work while the app is open |
 | `brokers/oanda_market_data.py` | Reads prices. It cannot send an order. |
+| `market_data/ten_year_yield.py` | Reads the yield of the ten year US bond for the second apprentice |
 | `dashboard/live/` | The app. Start with `__init__.py`, which gives a reading order. |
 | `tests/council/`, `tests/live/` | The tests of the council and of the app |
 | `council_journal.db` | Every decision, trade, plan and review. It is the only record, so never delete it. |
@@ -262,7 +307,7 @@ On December 31, 2026 the worker relived November 23 to December 30: 28 trading d
 
 ## Known limits
 
-* It knows prices and nothing else. It does not read news and does not know when a central bank speaks.
+* It knows prices and nothing else. It does not read news and does not know when a central bank speaks. Only the second apprentice knows one number more, the yield of the ten year US bond. It reads that once every evening from FRED, the public database of the Federal Reserve Bank of St. Louis. That needs no account, and the request says nothing about you or your account.
 * Holidays come from rules in `execution/council/calendar.py`. A market that closes without warning is noticed only because prices stop.
 * On paper a stop is filled with a small assumed extra cost. A real stop can be filled much worse in a sudden move.
 * The practice account is not the real market. OANDA fills practice orders more kindly than real ones.
@@ -274,6 +319,7 @@ On December 31, 2026 the worker relived November 23 to December 30: 28 trading d
 |------|---------|
 | R | The loss when the protective stop is hit. Plus 2 R means twice that amount was won. |
 | Trust | Share of the full size that a market has earned, from 0% to 100% |
+| Yield | What a bond pays in a year, in percent of its price. When the yield rises, the bond has lost value. |
 | Sharpe | Yearly return divided by its ups and downs. Zero is nothing, 1 is very good. |
 | Replay | The same rules on stored prices, day by day, never using a later day |
 | Spread | The difference between the buying and the selling price, the main cost of a trade |

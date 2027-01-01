@@ -15,6 +15,7 @@ Find out with live practice trades whether the council engine has an edge, insid
 - Permits stock index, commodity and currency contracts, but only the 31 markets listed in `config/council.json`.
 - Valid for design version 2.0 only. A new design version needs a new approval.
 - `council.py watch` trades on paper, places no orders and needs no approval.
+- The two apprentices stay on paper, also while the council trades the practice account. They have no way to an order. Giving one of them money needs an approval of its own.
 - Do not run it together with the USD/CAD runner of `autonomous_usdcad_campaign.md`. Both would trade the same account.
 
 `docs/council_engine.md` explains how the engine works and what is known about its results.
@@ -25,6 +26,7 @@ Find out with live practice trades whether the council engine has an edge, insid
 - Trading enabled through the operator toggle.
 - The council's journal, `council_journal.db`, with at least five full days in watch mode.
 - The operator's own approval, recorded by `python council.py approve`.
+- The yield of the ten year US bond from FRED, a public database. Only the second apprentice uses it, and nothing else waits for it.
 
 ## How it fits the system architecture
 
@@ -33,7 +35,7 @@ Find out with live practice trades whether the council engine has an edge, insid
 | 1. Market Assessment | `execution/council/history.py`, `day_table.py` |
 | 2. Regime Detection | The normal range in `day_table.py`, short days in `calendar.py` |
 | 3. Strategy Evaluation | `seats.py`, `voting.py`, `inventor.py` |
-| 4. Model Evaluation | `evidence.py`, and the verdict on the apprentice in `critic.py` |
+| 4. Model Evaluation | `evidence.py`, and the verdicts on the apprentices in `critic.py` |
 | 5. Risk & Capital Control | `allocation.py`, then `execution/trade_orchestrator.py`, which has the last word |
 | 6. Execution Monitoring | The checks before every entry in `services/worker/council_worker.py`, the brake in `critic.py` |
 | 7. Explainability | `journal.py` and the evening review |
