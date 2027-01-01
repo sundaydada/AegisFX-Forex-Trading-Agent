@@ -72,7 +72,10 @@ def test_watch_mode_holds_nothing_that_could_place_an_order(root):
     try:
         assert worker.book.mode == "watch"
         assert not hasattr(worker.book, "_broker")
-        parts = [worker, worker.book, worker.account, worker.learn.__self__]
+        parts = [
+            worker, worker.book, worker.account, worker.learn.__self__,
+            worker.apprentice, worker.month_end,
+        ]
         owned = [value for part in parts for value in vars(part).values()]
         assert not any("Oanda" in type(v).__name__ and hasattr(v, "place_order") for v in owned)
         assert worker.market_data.base_url == "https://api-fxpractice.oanda.com"
