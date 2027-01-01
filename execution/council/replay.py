@@ -20,6 +20,22 @@ def unpack(record: dict) -> pd.Series:
     return pd.Series(record["returns"], pd.to_datetime(record["days"]), dtype=float)
 
 
+def pack_trust(trust: pd.DataFrame) -> dict:
+    """Average trust per market and month, for markets that ever had some.
+
+    trust has one row per day and one column per market.
+    """
+    monthly = trust.groupby(trust.index.strftime("%Y-%m")).mean()
+    monthly = monthly.loc[:, monthly.max() >= 0.05]
+    return {
+        "months": list(monthly.index),
+        "trust": {
+            key: [round(float(value), 3) for value in monthly[key]]
+            for key in monthly
+        },
+    }
+
+
 def worst_fall(returns: pd.Series) -> float:
     """Largest drop from a high to a later low, as a share of the high."""
     value = np.r_[1.0, (1 + returns.values).cumprod()]

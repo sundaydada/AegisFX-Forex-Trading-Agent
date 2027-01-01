@@ -1,8 +1,10 @@
 """Days on which a market is known to close early.
 
 A position cannot be closed while its market is shut, so the council
-stands aside on these days. A full holiday needs no rule: there are no
-prices, so there is nothing to trade.
+stands aside on these days. A full holiday needs no rule in the council:
+there are no prices, so there is nothing to trade. closed_all_day helps
+the apprentice, which holds overnight, and people who want to know when
+trading begins again.
 
 The rules were checked against every short day in OANDA's price history
 from 2013 to 2023. Unscheduled closures, such as a typhoon in Hong Kong,
@@ -103,3 +105,34 @@ _RULES = {
 def short_hours(calendar: str, day: date):
     """The reason this day has short hours, or None for a normal day."""
     return _RULES[calendar](day.year).get(day)
+
+
+def _easter(year) -> date:
+    """Easter Sunday, by the method of Butcher."""
+    a, b, c = year % 19, year // 100, year % 100
+    d = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    e = (32 + 2 * (b % 4) + 2 * (c // 4) - d - c % 4) % 7
+    f = d + e - 7 * ((a + 11 * d + 22 * e) // 451) + 114
+    return date(year, f // 31, f % 31 + 1)
+
+
+def closed_all_day(calendar: str, day: date):
+    """The holiday that closes this market, or None.
+
+    Complete for New York and for Germany as it is today. Of the other
+    calendars it knows only the holidays that all of them share.
+    """
+    year, easter = day.year, _easter(day.year)
+    new_year = date(year, 1, 1)
+    if new_year.weekday() == _SUNDAY:
+        new_year += timedelta(days=1)
+    days = {
+        new_year: "New Year's Day",
+        easter - timedelta(days=2): "Good Friday",
+        _observed(date(year, 12, 25)): "Christmas Day",
+    }
+    if calendar == "europe":
+        days[easter + timedelta(days=1)] = "Easter Monday"
+        days[date(year, 5, 1)] = "Labor Day"
+        days[date(year, 12, 26)] = "the day after Christmas"
+    return days.get(day)

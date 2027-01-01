@@ -2,8 +2,8 @@
 
 It asks the questions a good trader asks in the evening. What happened?
 Did I do what I was tested to do? What did I get wrong? Is my edge still
-alive? What do I believe now that I did not believe yesterday? What will I
-change tomorrow?
+alive? What do I believe now that I did not believe yesterday? What happens
+next?
 
 The critic can lower risk and it can stop new trades. It can never raise
 risk above the plan. Its words are built from measured numbers only.
@@ -214,6 +214,31 @@ def _money(amount: float, currency: str) -> str:
     return f"{amount:+,.2f} {currency}"
 
 
+def _of_risk(result: float, sign: str = "+") -> str:
+    """A result in R, for people who have never heard of R."""
+    return f"{result:{sign}.0%} of what a trade risks"
+
+
+def _count(trades: int) -> str:
+    return f"{trades} {'trade' if trades == 1 else 'trades'}"
+
+
+def _market_result(trades: list, currency: str) -> str:
+    """One market's day: 1 trade lost 102.11 CAD, 37% of what a trade risks"""
+    profit = sum(trade["profit"] or 0.0 for trade in trades)
+    share = sum(trade["result_r"] or 0.0 for trade in trades)
+    way = "gained" if profit > 0 else "lost"
+    return (
+        f"{_count(len(trades))} {way} {abs(profit):,.2f} {currency},"
+        f" {_of_risk(abs(share), '')}"
+    )
+
+
+def _join(names: list) -> str:
+    """a, b and c"""
+    return " and ".join(filter(None, (", ".join(names[:-1]), names[-1])))
+
+
 def write_review(
     *, day, names, trades, replayed, weather, before, after,
     newcomers, verdict: Verdict, edge, apprentice: dict, currency: str,
@@ -226,7 +251,7 @@ def write_review(
     replayed    market key to the replayed result in R, today only
     weather     market key to today's gap and calm, see explain_loss
     before      this morning's plan rows, by market key
-    after       tomorrow's plan rows, by market key
+    after       the next day's plan rows, by market key
     newcomers   market key to seats born tonight
     edge        what judge_edge says about the last two years
     apprentice  what judge_apprentice says about the idea on trial
@@ -242,14 +267,12 @@ def write_review(
     if not trades:
         lines.append("I made no trades today.")
     else:
-        word = "trade" if len(trades) == 1 else "trades"
         lines.append(
-            f"I made {len(trades)} {word}{paper}, for a result of"
+            f"I made {_count(len(trades))}{paper}, for a result of"
             f" {_money(profit, currency)}."
         )
     for key, mine in sorted(by_market.items()):
-        total = sum(trade["result_r"] or 0.0 for trade in mine)
-        lines.append(f"{names[key]}: {total:+.2f} R in {len(mine)}.")
+        lines.append(f"{names[key]}: {_market_result(mine, currency)}.")
 
     lines.append("")
     lines.append("Did I trade the way I was tested?")
@@ -262,15 +285,17 @@ def write_review(
         if key not in by_market:
             lines.append(
                 f"{names[key]}: I missed a trade the replay made"
-                f" ({replayed[key]:+.2f} R)."
+                f" ({_of_risk(replayed[key])})."
             )
         elif abs(gaps[key]) >= 0.1:
+            way = "better" if gaps[key] > 0 else "worse"
             lines.append(
-                f"{names[key]}: {gaps[key]:+.2f} R against the replay."
+                f"{names[key]}: {way} than the replay by"
+                f" {_of_risk(abs(gaps[key]), '')}."
             )
     lines.append(
-        f"Over {verdict.trades} comparisons the average difference is"
-        f" {verdict.average_gap:+.2f} R: {verdict.reason}."
+        f"Over {verdict.trades} comparisons with the replay the average"
+        f" difference is {_of_risk(verdict.average_gap)}: {verdict.reason}."
         if verdict.trades
         else "There is nothing to compare yet."
     )
@@ -311,8 +336,9 @@ def write_review(
     lines += moved or ["Nothing today was strong enough to change my mind."]
 
     lines.append("")
-    lines.append("What will I change tomorrow?")
+    lines.append("What happens next?")
     funded = [key for key, row in after.items() if row["risk"] > 0]
+    funded.sort(key=lambda key: -after[key]["risk"])
     for key, seats in newcomers.items():
         lines.append(
             f"{names[key]}: {len(seats)} newly invented seats join. One of"
@@ -321,11 +347,10 @@ def write_review(
     if verdict.brake < 1:
         lines.append(f"I am braking: {verdict.reason}.")
     lines.append(
-        "Tomorrow I may trade "
-        + ", ".join(names[key] for key in funded)
-        + "."
+        "On the next trading day I may trade"
+        f" {_join([names[key] for key in funded])}."
         if funded
-        else "Tomorrow no market has earned any money to trade with."
+        else "No market has earned any money to trade with."
     )
     lines.append(
         f"The account is {drawdown:.1%} below its highest value."
@@ -335,9 +360,9 @@ def write_review(
     lines.append("")
     lines.append("How is my apprentice doing?")
     lines.append(
-        "It buys US indices after a weak close, on paper only. Result per"
-        f" trading day {apprentice['average']:+.2f} R over"
-        f" {apprentice['trades']} trades: {apprentice['verdict']}."
+        "It buys US indices after a weak close, on paper only. After"
+        f" {_count(apprentice['trades'])} its average day brought"
+        f" {_of_risk(apprentice['average'])}: {apprentice['verdict']}."
         if apprentice["trades"]
         else "It has not finished a trade yet."
     )

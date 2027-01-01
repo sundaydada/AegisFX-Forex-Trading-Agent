@@ -9,6 +9,7 @@ PracticeBook sends real orders to the OANDA practice account, and only
 Both answer the same calls, so the worker does not care which it holds.
 """
 
+import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -51,6 +52,15 @@ class Exit:
     moment: datetime = None
     profit: float = None    # in the account's currency, None if not known
     reason: str = ""
+
+
+def result_at(trade: dict, price: float) -> float:
+    """What a trade has made if it ends at this price, in the account's
+    currency. trade is a row of the journal."""
+    loss_per_unit = json.loads(trade["why"])["loss_per_unit"]
+    distance = abs(trade["asked_price"] - trade["stop_price"])
+    gain = trade["side"] * (price - trade["open_price"])
+    return gain / distance * loss_per_unit * trade["units"]
 
 
 def _moment(text) -> datetime:

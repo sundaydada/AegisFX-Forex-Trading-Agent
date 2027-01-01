@@ -21,7 +21,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-from execution.council.calendar import short_hours
+from execution.council.calendar import closed_all_day, short_hours
 from execution.council.day_table import Candles, DayTable, build_day_table
 from execution.council.settings import Session
 from execution.trading_session import FRIDAY_FLATTEN_HOUR_UTC
@@ -71,26 +71,11 @@ def normal_day(table: DayTable) -> np.ndarray:
     return known
 
 
-def _easter(year: int) -> date:
-    """Easter Sunday, by the method of Butcher."""
-    a, b, c = year % 19, year // 100, year % 100
-    d = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
-    e = (32 + 2 * (b % 4) + 2 * (c // 4) - d - c % 4) % 7
-    f = d + e - 7 * ((a + 11 * d + 22 * e) // 451) + 114
-    return date(year, f // 31, f % 31 + 1)
-
-
 def _is_full_session(day: date) -> bool:
     """False on weekends, holidays and days with short hours in New York."""
-    if day.weekday() >= 5 or short_hours("us", day):
+    if day.weekday() >= 5:
         return False
-    new_year = date(day.year, 1, 1)
-    if new_year.weekday() == 6:
-        new_year += timedelta(days=1)
-    christmas = date(day.year, 12, 25)
-    christmas += timedelta(days={5: -1, 6: 1}.get(christmas.weekday(), 0))
-    good_friday = _easter(day.year) - timedelta(days=2)
-    return day not in (new_year, christmas, good_friday)
+    return not (short_hours("us", day) or closed_all_day("us", day))
 
 
 def days_to_next_session(day: date) -> int:

@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from execution.council.allocation import Room, morning_plan
+from execution.council.chamber import write_seating
 from execution.council.critic import (
     Verdict,
     judge_apprentice,
@@ -24,9 +25,10 @@ from execution.council.day_table import build_day_table
 from execution.council.evidence import Beliefs
 from execution.council.history import PriceHistory, usual_spread
 from execution.council.mind import market_arrays, run_desk, study_market
-from execution.council.replay import pack, unpack
+from execution.council.replay import pack, pack_trust, unpack
 from execution.council.seats import describe
 from execution.council.settings import Settings, load_settings
+from execution.trading_session import utc_now
 
 APPRENTICE_MODE = "apprentice"
 _DOWNLOADS = 4  # price downloads at the same time
@@ -87,6 +89,7 @@ class Mind:
                     }
                     for j in leaders
                 ],
+                "seating": write_seating(study, self.settings),
             }
         return rows
 
@@ -125,7 +128,7 @@ def _weather(study, day) -> dict:
 class NightShift:
     def __init__(
         self, *, settings, history, market_data, journal, account, mode,
-        processes=None, clock=None, say=print,
+        processes=None, clock=utc_now, say=print,
     ):
         self.settings = settings
         self.history = history
@@ -140,6 +143,7 @@ class NightShift:
 
     def learn(self, day: pd.Timestamp) -> Mind:
         """Rebuild everything the council knows from prices before day."""
+        self._tell_progress(0)
         instruments = sorted({m.instrument for m in self.settings.markets})
         with ThreadPoolExecutor(_DOWNLOADS) as pool:
             waiting = {
@@ -180,6 +184,7 @@ class NightShift:
             halt=False,
         )
         self.journal.set_fact("replay", pack(record.returns))
+        self.journal.set_fact("trust_by_month", pack_trust(record.trust))
         return Mind(
             day=day,
             settings=self.settings,
@@ -195,7 +200,15 @@ class NightShift:
         for key, study, spread in results:
             found[key] = (study, spread)
             self.journal.save_births(key, study.births)
+            self._tell_progress(len(found))
             self.say(f"  learned {len(found)} of {len(self.settings.markets)}: {key}")
+
+    def _tell_progress(self, done: int) -> None:
+        """For people who are waiting in front of a screen."""
+        self.journal.set_fact(
+            "learning",
+            {"done": done, "of": len(self.settings.markets), "moment": self.clock()},
+        )
 
     # Judging
 

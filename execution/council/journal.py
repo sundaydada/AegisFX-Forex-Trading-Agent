@@ -136,11 +136,21 @@ class Journal:
         )
         return {row["market"]: row["seen"] for row in rows}
 
-    def decisions(self, *, limit: int = 200, market: str = None) -> list:
-        where = "WHERE market=?" if market else ""
-        values = (market, limit) if market else (limit,)
+    def decisions(
+        self, *, limit: int = 200, market: str = None, mode: str = None, day=None
+    ) -> list:
+        """The latest decisions first."""
+        return self._latest(
+            "decisions", limit, market=market, mode=mode, day=day and str(day)[:10]
+        )
+
+    def _latest(self, table: str, limit: int, **wanted) -> list:
+        """The newest rows of a table in which every wanted field fits."""
+        wanted = {name: value for name, value in wanted.items() if value}
+        where = " AND ".join(f"{name}=?" for name in wanted) or "1"
         return self._read(
-            f"SELECT * FROM decisions {where} ORDER BY id DESC LIMIT ?", values
+            f"SELECT * FROM {table} WHERE {where} ORDER BY id DESC LIMIT ?",
+            (*wanted.values(), limit),
         )
 
     # Trades
@@ -183,18 +193,12 @@ class Journal:
             (mode,),
         )
 
-    def trades(self, *, mode: str = None, day=None, limit: int = 1000) -> list:
-        clauses, values = [], []
-        if mode:
-            clauses.append("mode=?")
-            values.append(mode)
-        if day is not None:
-            clauses.append("day=?")
-            values.append(str(day)[:10])
-        where = "WHERE " + " AND ".join(clauses) if clauses else ""
-        return self._read(
-            f"SELECT * FROM trades {where} ORDER BY id DESC LIMIT ?",
-            (*values, limit),
+    def trades(
+        self, *, mode: str = None, day=None, market: str = None, limit: int = 1000
+    ) -> list:
+        """Open and closed trades, the latest first."""
+        return self._latest(
+            "trades", limit, market=market, mode=mode, day=day and str(day)[:10]
         )
 
     # Inventions
@@ -236,6 +240,11 @@ class Journal:
                 " VALUES (?,?,?)",
                 (str(day)[:10], market, to_text(detail)),
             )
+
+    def plan_days(self) -> list:
+        """Every day with a plan, the latest first."""
+        rows = self._read("SELECT DISTINCT day FROM plans ORDER BY day DESC")
+        return [row["day"] for row in rows]
 
     def plan(self, day=None) -> dict:
         """The plan for one day, or the latest one."""

@@ -85,7 +85,7 @@ The drawdown halt blocks new trades. Restarting does not clear it. Find the caus
 ## Outputs
 
 - `council_journal.db`: every decision with its reason, every trade, every plan and every review. Never delete it, because it is the only record.
-- The Council page of the dashboard.
+- The app, `python council.py app`. It shows a council in practice mode too, but it never starts one.
 - One line on the screen for every trade and every problem.
 
 ## Edge cases
@@ -111,14 +111,14 @@ The drawdown halt blocks new trades. Restarting does not clear it. Find the caus
 ## When to stop
 
 - The brake stops new trades, or the drawdown halt is reached.
-- The evening review says that two weak years are hardly bad luck. Then a person decides whether the design goes on.
+- The evening review says that two weak years are hardly bad luck. Then a person decides whether the design goes on. **The review said this on December 31, 2026, so this decision is due before this directive can be approved.**
 - After one year of practice trades the result is not better than zero. Then the design has not shown an edge and is retired.
 
 ## Learnings
 
 - Design 1.0 failed its test on unseen years, because it sized trades by the kind of day. Design 2.0 does not.
 - The years 2024 to 2026 have been looked at and cannot test a new design again.
-- In the replay the last two years were slightly negative. If nothing had changed, two years no better than these would come up about 4 times in 100. The edge may be fading.
+- In the replay the last two years lost 2.2% a year. If nothing had changed, two years no better than these would come up about 2 times in 100. Small differences in the measured costs move this answer between 1 and 4 times. The edge is probably fading.
 - The council lets go of a dying edge slowly, over about three to five years. The review asks every evening whether the edge is still alive, so that a person can decide earlier.
 
 ## Changes in other files when this is approved
