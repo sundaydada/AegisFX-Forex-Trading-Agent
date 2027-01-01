@@ -5,8 +5,6 @@ an ordinary st.error can vanish with that. "This order may have been filled"
 must not vanish.
 """
 
-from streamlit.testing.v1 import AppTest
-
 WORDS = "the order may have been filled"
 
 
@@ -26,8 +24,8 @@ def _shown(page):
     return [error.value for error in page.error]
 
 
-def test_a_notice_stays_until_it_is_checked():
-    page = AppTest.from_function(_page).run()
+def test_a_notice_stays_until_it_is_checked(app_test):
+    page = app_test.from_function(_page).run()
     assert _shown(page) == []
     page.button(key="order").click().run()
     for _ in range(3):
@@ -38,8 +36,8 @@ def test_a_notice_stays_until_it_is_checked():
     assert _shown(page.run()) == []
 
 
-def test_the_same_words_are_shown_once():
-    page = AppTest.from_function(_page).run()
+def test_the_same_words_are_shown_once(app_test):
+    page = app_test.from_function(_page).run()
     for _ in range(2):
         page.button(key="order").click().run()
     assert _shown(page) == [WORDS]

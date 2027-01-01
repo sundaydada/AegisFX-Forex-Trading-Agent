@@ -3,6 +3,7 @@
 No OANDA call, no network, no real database, no real sleeping.
 """
 
+import ast
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -213,3 +214,17 @@ def test_shared_fixtures_do_not_preload_the_project():
     roots = {name.partition(".")[0] for name in loaded}
     assert not roots & {"ai", "brokers", "dashboard", "market_data"}
     assert not [name for name in loaded if name.startswith("autonomy_")]
+
+
+def test_no_test_file_loads_streamlit_while_it_is_read():
+    """pytest reads every test file before it runs the first test.
+
+    So one such import would blind the tests that look for Streamlit. The
+    app_test fixture in conftest.py loads it late enough.
+    """
+    for file in sorted(Path(__file__).parent.rglob("*.py")):
+        for node in ast.parse(file.read_text(encoding="utf-8-sig")).body:
+            names = [getattr(node, "module", None) or ""]
+            names += [part.name for part in getattr(node, "names", ())]
+            roots = {name.partition(".")[0] for name in names}
+            assert "streamlit" not in roots, f"{file}, line {node.lineno}"
