@@ -138,6 +138,7 @@ async function past() {
   saw.trades = {
     title: text("#trades h1"), hidden: one("#today").hidden,
     rows: all("#trades tbody tr").map((row) => [...row.children].map((cell) => cell.textContent)),
+    parts: texts("#trades h2"),
     current: texts("nav [aria-current]"),
   };
   all("#trades tbody button").at(-1).click();
@@ -156,6 +157,7 @@ async function past() {
     address: location.hash, title: text("#record h1"), readings: texts("#record .reading"), notices: all("#record .notice").length,
     years: texts("#record details tbody td:first-child"), missing: all("#record li").length,
     trust: all("#record rect.trust").length, names: texts("#record .row-name"),
+    parts: texts("#record h2"),
   };
 }
 

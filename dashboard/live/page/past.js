@@ -38,9 +38,17 @@ export function showTrades(main, data, choose) {
     el("h1", {}, data.headline),
     own.length ? table(heads, own.map(row)) : null,
     ...(practice.length ? [
-      el("h2", {}, "The apprentice's trades"),
-      el("p", { class: "hint" }, data.apprentice),
+      el("h2", {}, "The trades of the first apprentice"),
+      el("p", { class: "hint" }, data.first_apprentice),
       table(heads, practice.map(row)),
+    ] : []),
+    ...(data.month_ends?.length ? [
+      el("h2", {}, "The second apprentice, month by month"),
+      el("p", { class: "hint" }, data.second_apprentice),
+      table(["Month", "What it did", "Why", `>Result, ${data.currency}`], data.month_ends.map((one) => [
+        one.month, one.did, el("span", { class: "reason" }, one.why),
+        `${signed(one.result, 2)}${one.over ? "" : " so far"}`,
+      ])),
     ] : []),
   );
 }
@@ -85,8 +93,8 @@ export function showRecord(main, data) {
       el("p", {}, "Every evening it weighs the record of each market again. The stronger the colour of a month, the more trust, and the more money, a market had."),
       heat(data.trust),
     ] : []),
-    el("h2", {}, "The apprentice"),
-    el("p", {}, data.apprentice_words),
+    el("h2", {}, "The apprentices"),
+    ...data.apprentices.map((words) => el("p", {}, words)),
     el("h2", {}, "Before it may use the practice account"),
     data.missing.length
       ? el("ul", {}, data.missing.map((what) => el("li", {}, what)))

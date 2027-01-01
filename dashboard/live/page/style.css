@@ -211,6 +211,7 @@ summary { cursor: pointer; }
 #trades td, #trades thead th { white-space: nowrap; }   /* only the reason may take two lines */
 #trades .reason { display: block; min-width: 130px; white-space: normal; }
 #record > p, #record ul { max-width: 74ch; }
+#record > p + p { margin-top: 0.5em; }
 #record .figure { max-width: 1040px; margin-top: 10px; }
 #record .notice { margin-top: 12px; }
 .reading { min-height: 1.5em; color: var(--quiet); }
