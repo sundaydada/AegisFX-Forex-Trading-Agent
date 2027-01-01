@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AegisFX</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body class="waiting">
+  <header class="top">
+    <a class="name" href="#/today">AegisFX</a>
+    <nav aria-label="Pages">
+      <a href="#/today">Today</a>
+      <a href="#/trades">Trades</a>
+      <a href="#/diary">Diary</a>
+      <a href="#/record">Track record</a>
+    </nav>
+    <p class="status" id="status" role="status"></p>
+    <button class="plain" id="light" type="button"></button>
+  </header>
+
+  <p class="notice" id="lost" role="alert" hidden></p>
+
+  <main id="today">
+    <section class="lead" aria-label="Right now">
+      <h1><span id="first">One moment.</span> <span id="second">The app reads the journal and the latest prices.</span></h1>
+      <div class="account" id="account"></div>
+      <p class="doubt" id="doubt" hidden><span></span> <a href="#/record">See the track record</a></p>
+    </section>
+
+    <section class="stage">
+      <div class="chart">
+        <div class="pick">
+          <div class="tabs" id="tabs" role="group" aria-label="Markets with money"></div>
+          <label class="more"><span class="unseen">Another market</span><select id="others"></select></label>
+          <p class="date" id="date"></p>
+        </div>
+        <div id="map" class="map"></div>
+        <p class="notice" id="no-map" hidden></p>
+        <div class="under">
+          <button class="plain" id="play" type="button">Play the day</button>
+          <button class="plain" id="how" type="button">How to read the map</button>
+          <p>Each thin line is the price at which one member votes.</p>
+        </div>
+      </div>
+
+      <aside class="side" aria-label="The vote">
+        <h2 id="vote-title"></h2>
+        <div id="chamber" class="chamber"></div>
+        <p id="vote-words" class="vote-words"></p>
+        <p id="vote-did"></p>
+        <div id="cards"></div>
+      </aside>
+    </section>
+
+    <section class="below">
+      <div>
+        <h2>What it did</h2>
+        <ol class="log" id="log"></ol>
+        <button class="plain" id="more-log" type="button" hidden>Show more</button>
+      </div>
+      <div>
+        <h2>All its markets</h2>
+        <p class="hint">Trust is what a market has earned with its record. At stake is what one trade may lose. Without trust there is no money at stake, but the council still votes every half hour.</p>
+        <div class="wide"><table id="markets"></table></div>
+        <button class="plain" id="more-markets" type="button" hidden></button>
+      </div>
+    </section>
+
+    <details class="help" id="help">
+      <summary>How to read the map</summary>
+      <dl>
+        <dt>The line with the dots</dt>
+        <dd>The price. Every dot is a vote, one each half hour. It is coloured while the council holds a trade.</dd>
+        <dt>Every thin line</dt>
+        <dd>The price at which one member votes. The more lines the price has crossed, the more votes there are.</dd>
+        <dt>The blue river</dt>
+        <dd>The usual range. Nobody votes there.</dd>
+        <dt>The green and the purple line</dt>
+        <dd>Half of all votes. Above the green line the council buys, below the purple line it sells.</dd>
+        <dt>The bar at the next half hour</dt>
+        <dd>What the next vote brings at which price.</dd>
+        <dt>The half circle beside the map</dt>
+        <dd>The council itself. Every circle is a member, and a larger one has more votes. Diamonds are members the council invented. Those who vote to sell sit on the left, those who vote to buy on the right. Point at a member to see its rule.</dd>
+      </dl>
+    </details>
+
+    <details class="votes-table">
+      <summary>The votes of this day as a table</summary>
+      <div class="wide"><table id="votes"></table></div>
+    </details>
+  </main>
+
+  <main id="trades" hidden></main>
+  <main id="diary" hidden></main>
+  <main id="record" hidden></main>
+
+  <noscript>This page needs JavaScript to draw the map.</noscript>
+</body>
+</html>
