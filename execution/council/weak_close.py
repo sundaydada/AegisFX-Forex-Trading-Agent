@@ -21,7 +21,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-from execution.council.calendar import closed_all_day, short_hours
+from execution.council.calendar import is_full_session
 from execution.council.day_table import Candles, DayTable, build_day_table
 from execution.council.settings import Session
 from execution.trading_session import FRIDAY_FLATTEN_HOUR_UTC
@@ -71,17 +71,10 @@ def normal_day(table: DayTable) -> np.ndarray:
     return known
 
 
-def _is_full_session(day: date) -> bool:
-    """False on weekends, holidays and days with short hours in New York."""
-    if day.weekday() >= 5:
-        return False
-    return not (short_hours("us", day) or closed_all_day("us", day))
-
-
 def days_to_next_session(day: date) -> int:
     """Calendar days until the next full US session after this day."""
     ahead = 1
-    while not _is_full_session(day + timedelta(days=ahead)):
+    while not is_full_session("us", day + timedelta(days=ahead)):
         ahead += 1
     return ahead
 

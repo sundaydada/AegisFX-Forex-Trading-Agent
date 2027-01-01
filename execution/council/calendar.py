@@ -3,7 +3,7 @@
 A position cannot be closed while its market is shut, so the council
 stands aside on these days. A full holiday needs no rule in the council:
 there are no prices, so there is nothing to trade. closed_all_day helps
-the apprentice, which holds overnight, and people who want to know when
+the apprentices, which hold overnight, and people who want to know when
 trading begins again.
 
 The rules were checked against every short day in OANDA's price history
@@ -136,3 +136,10 @@ def closed_all_day(calendar: str, day: date):
         days[date(year, 5, 1)] = "Labor Day"
         days[date(year, 12, 26)] = "the day after Christmas"
     return days.get(day)
+
+
+def is_full_session(calendar: str, day: date) -> bool:
+    """False on weekends, holidays and days with short hours."""
+    if day.weekday() >= _SATURDAY:
+        return False
+    return not (short_hours(calendar, day) or closed_all_day(calendar, day))

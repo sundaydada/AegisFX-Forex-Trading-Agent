@@ -10,7 +10,7 @@ import pytest
 from dashboard.live import facts
 from execution.council.replay import pack
 from execution.council.settings import load_settings
-from tests.live.helpers import NEW_YORK, PAID, START, UNPAID, utc
+from tests.live.helpers import NEW_YORK, PAID, START, UNPAID, month_end_at_work, utc
 
 
 def _today(world, *choice):
@@ -123,7 +123,19 @@ def test_a_trade_of_the_apprentice_never_touches_the_account(world):
     world.trade(world.mark(1), closed=world.mark(2), profit=500.0, mode="apprentice")
     answer = _today(world)
     assert answer["money"]["value"] == START and answer["trades"] == []
-    assert "The apprentice got out of the S&P 500" in answer["log"][0]["words"]
+    assert "The first apprentice got out of the S&P 500" in answer["log"][0]["words"]
+
+
+def test_the_log_tells_a_month_end_in_two_lines_and_not_in_forty(world):
+    month_end_at_work(world)
+    answer = _today(world)
+    assert answer["money"]["value"] == START and answer["trades"] == []
+    assert [row["words"] for row in answer["log"]] == [
+        "The second apprentice bets against the month. It bought one stock index, on paper only.",
+        "The second apprentice is done with April. On paper it gained 90 CAD.",
+        "The second apprentice bets against the month. It sold two stock indices and bought one,"
+        " on paper only.",
+    ]
 
 
 def test_without_prices_it_says_what_it_does_not_know(world):

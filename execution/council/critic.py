@@ -127,17 +127,21 @@ def judge_execution(gaps) -> Verdict:
     return Verdict(1.0, "real trades keep up with the replay", count, average)
 
 
-def judge_apprentice(trades: list) -> dict:
+def judge_apprentice(trades: list, *, full_risk: float = None) -> dict:
     """Has the idea on trial earned its place? Only its live trades count.
 
-    Trades opened on the same day are one bet, because US indices move
+    Trades opened on the same day are one bet, because stock indices move
     together. So days are counted, not trades. The verdict changes only at
     a few checkpoints: whoever judges every evening will one evening see
     luck and call it skill.
+
+    An idea that bets more on some days than on others is measured in full
+    bets. full_risk is the share of the account that a full bet risks.
     """
     days = {}
     for trade in trades:
-        days.setdefault(trade["day"], []).append(trade["result_r"])
+        size = trade["risk_fraction"] / full_risk if full_risk else 1.0
+        days.setdefault(trade["day"], []).append(trade["result_r"] * size)
     results = np.array([np.mean(day) for day in days.values()])
     count = len(results)
     average = float(results.mean()) if count else 0.0
@@ -241,7 +245,7 @@ def _join(names: list) -> str:
 
 def write_review(
     *, day, names, trades, replayed, weather, before, after,
-    newcomers, verdict: Verdict, edge, apprentice: dict, currency: str,
+    newcomers, verdict: Verdict, edge, apprentices: dict, currency: str,
     drawdown: float, mode: str,
 ) -> tuple:
     """Write the evening review. Returns (story, facts).
@@ -254,7 +258,8 @@ def write_review(
     after       the next day's plan rows, by market key
     newcomers   market key to seats born tonight
     edge        what judge_edge says about the last two years
-    apprentice  what judge_apprentice says about the idea on trial
+    apprentices what each idea on trial does, and what judge_apprentice
+                says about it
     """
     lines, facts = [], {}
     profit = sum(trade["profit"] or 0.0 for trade in trades)
@@ -358,14 +363,14 @@ def write_review(
     )
 
     lines.append("")
-    lines.append("How is my apprentice doing?")
-    lines.append(
-        "It buys US indices after a weak close, on paper only. After"
-        f" {_count(apprentice['trades'])} its average day brought"
-        f" {_of_risk(apprentice['average'])}: {apprentice['verdict']}."
-        if apprentice["trades"]
-        else "It has not finished a trade yet."
-    )
+    lines.append("How are my apprentices doing?")
+    for idea, judged in apprentices.items():
+        lines.append(
+            f"{idea}. After {_count(judged['trades'])} its average day brought"
+            f" {_of_risk(judged['average'])}: {judged['verdict']}."
+            if judged["trades"]
+            else f"{idea}. It has not finished a trade yet."
+        )
 
     facts.update(
         profit=profit,

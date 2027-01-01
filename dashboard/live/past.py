@@ -8,7 +8,9 @@ from dashboard.live import words
 from dashboard.live.daymap import seconds
 from dashboard.live.facts import APPRENTICE, Sources, open_journal
 from execution.council.critic import judge_apprentice, judge_edge
+from execution.council.month_end import next_turn
 from execution.council.replay import by_year, figures, unpack
+from services.worker.council_month_end import month_ends, verdict
 from services.worker.council_wiring import missing_for_practice
 from services.worker.council_worker import EVENING_UTC
 
@@ -37,7 +39,18 @@ def trades(sources: Sources) -> dict:
             ),
             "rows": sorted(rows, key=lambda row: -row["opened"]),
             "currency": currency,
-            "apprentice": words.APPRENTICE,
+            "first_apprentice": f"{words.FIRST_APPRENTICE} On paper only.",
+            "second_apprentice": f"{words.SECOND_APPRENTICE} On paper only.",
+            "month_ends": [
+                {
+                    "month": words.month_name(one["month"]),
+                    "did": words.month_bets(one["bought"], one["sold"]),
+                    "why": words.month_lead(one["lead"]),
+                    "result": one["profit"],
+                    "over": one["ended"] is not None,
+                }
+                for one in month_ends(journal)
+            ],
         }
 
 
@@ -102,6 +115,7 @@ def record(sources: Sources) -> dict:
         if not replay:
             return {"ready": False}
         mode = journal.fact("mode", "watch")
+        today = sources.clock().astimezone(sources.zone).date()
         returns = unpack(replay)
         live = _live(journal, mode)
         names = {market.key: market.name for market in sources.settings.markets}
@@ -123,8 +137,9 @@ def record(sources: Sources) -> dict:
                 words.sentence(what)
                 for what in missing_for_practice(journal, sources.settings)
             ],
-            "apprentice_words": words.apprentice(
-                judge_apprentice(journal.finished(APPRENTICE))
+            "apprentices": words.apprentices(
+                judge_apprentice(journal.finished(APPRENTICE)),
+                verdict(journal), next_turn(today), today,
             ),
             "trust": {
                 "months": trust["months"],

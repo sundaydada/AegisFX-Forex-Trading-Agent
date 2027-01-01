@@ -24,7 +24,7 @@ from dashboard.live.run import find_browser
 from dashboard.live.server import PAGE, AppServer, answers_from
 from execution.council.replay import pack
 from tests.council.helpers import known_at
-from tests.live.helpers import PAID, World, serve
+from tests.live.helpers import PAID, World, month_end_at_work, serve
 
 _DAY = timedelta(days=1)
 _CHANGES = {   # file of the page: (what is there, what the copy for the visit gets)
@@ -39,7 +39,11 @@ _CHANGES = {   # file of the page: (what is there, what the copy for the visit g
 
 
 def _a_morning_at_work(world: World, plan: dict) -> None:
-    """A trade yesterday, one that is open now, a diary and a track record."""
+    """A trade yesterday, one that is open now, a diary and a track record.
+
+    The second apprentice has worked too, so its table has something to show.
+    """
+    month_end_at_work(world)
     world.journal.save_plan(world.day - _DAY, plan)
     world.decide(2, "bought", support=0.6, days_ago=1)
     world.trade(
@@ -231,8 +235,14 @@ def test_the_list_of_trades_leads_to_the_map_of_that_day(saw):
     trades = saw["trades"]
     assert trades["title"] == "One finished trade. It gained 40 CAD. One more is open."
     assert trades["hidden"] and trades["current"] == ["Trades"]
-    assert [row[2] for row in trades["rows"]] == ["sold 2", "bought 2"]
+    assert [row[2] for row in trades["rows"][:2]] == ["sold 2", "bought 2"]
     assert trades["rows"][1][5] == "+40.00"
+    assert trades["parts"] == ["The second apprentice, month by month"]
+    assert trades["rows"][2:] == [
+        ["May 2024", "bought one stock index", "On average they were 2.1% behind a ten year bond.", "0.00 so far"],
+        ["April 2024", "sold two stock indices and bought one",
+         "On average they were 1.0% ahead of a ten year bond.", "+90.00"],
+    ]
     before = saw["dayBefore"]
     assert before["address"] == "#/today/SPX500_USD%3AUS/2024-05-21"
     assert before["vote"]["did"] == "This day is over."

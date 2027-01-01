@@ -29,6 +29,7 @@ from execution.council.replay import pack, pack_trust, unpack
 from execution.council.seats import describe
 from execution.council.settings import Settings, load_settings
 from execution.trading_session import utc_now
+from services.worker import council_month_end
 
 APPRENTICE_MODE = "apprentice"
 _DOWNLOADS = 4  # price downloads at the same time
@@ -276,7 +277,13 @@ class NightShift:
             newcomers=newcomers,
             verdict=mind.verdict,
             edge=judge_edge(unpack(self.journal.fact("replay"))),
-            apprentice=judge_apprentice(self.journal.finished(APPRENTICE_MODE)),
+            apprentices={
+                "One buys US indices after a weak close, on paper": judge_apprentice(
+                    self.journal.finished(APPRENTICE_MODE)
+                ),
+                "One bets against the month in its last days, on paper":
+                    council_month_end.verdict(self.journal),
+            },
             currency=snapshot.currency,
             drawdown=drawdown,
             mode=self.mode,

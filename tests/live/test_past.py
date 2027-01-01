@@ -10,7 +10,7 @@ import pytest
 
 from dashboard.live import past
 from execution.council.replay import pack
-from tests.live.helpers import PAID, START, utc
+from tests.live.helpers import PAID, START, month_end_at_work, utc
 
 
 def _plain(answer):
@@ -39,6 +39,20 @@ def test_trades_come_latest_first_with_the_apprentice_apart(world):
     assert open_row["until"] == "" and open_row["close_price"] is None
     assert apprentice["why"] == "The index closed strongly, as hoped."
     assert closed["until"] == "10:30 am" and closed["open_price"] == "5,000.0"
+    assert answer["month_ends"] == []
+
+
+def test_the_second_apprentice_gets_one_row_for_each_month(world):
+    month_end_at_work(world)
+    answer = _plain(past.trades(world.sources()))
+    assert answer["headline"] == "There is no trade yet." and answer["rows"] == []
+    may, april = answer["month_ends"]
+    assert april == {
+        "month": "April 2024", "did": "sold two stock indices and bought one",
+        "why": "On average they were 1.0% ahead of a ten year bond.", "result": 90.0, "over": True,
+    }
+    assert (may["month"], may["did"], may["over"]) == ("May 2024", "bought one stock index", False)
+    assert may["why"] == "On average they were 2.1% behind a ten year bond." and may["result"] == 0
 
 
 # The diary
@@ -101,6 +115,10 @@ def test_the_record_compares_live_days_with_the_replay(world):
     assert [row["name"] for row in answer["trust"]["rows"]] == ["S&P 500", "Euro against US dollar"]
     assert answer["missing"][0].startswith("There is no directives/council_engine.md yet")
     assert "expect less from the future" in answer["replay_words"]
+    first, second = answer["apprentices"][1:]
+    assert "weak close" in first and "too early to judge, 0 of 60" in first
+    # The world's today is Wednesday, May 22, 2024.
+    assert "Its next turn runs from May 23 to May 31." in second and "0 of 60" in second
 
 
 def test_live_days_add_up_all_their_trades_and_count_without_any(world):

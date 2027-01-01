@@ -135,14 +135,15 @@ class World:
         )
 
     def trade(self, opened, *, closed=None, side=-1, price=5000.0, profit=0.0,
-              mode="watch", reason="the votes no longer support it", day=None) -> int:
+              mode="watch", reason="the votes no longer support it", day=None,
+              market=PAID, **why) -> int:
         """A trade of 2 units that risks 100, with its stop 50 points away."""
         trade_id = self.journal.open_trade(
-            mode=mode, market=PAID, pair="SPX500/USD", day=day or self.day, side=side,
+            mode=mode, market=market, pair="SPX500/USD", day=day or self.day, side=side,
             units=2.0, opened=opened, asked_price=price, open_price=price,
             stop_price=price - side * 50, risk_fraction=0.001, risk_amount=100.0,
-            request_id=f"{mode}-{opened.isoformat()}", broker_trade_id="",
-            why={"loss_per_unit": 50.0},
+            request_id=f"{mode}-{market}-{opened.isoformat()}", broker_trade_id="",
+            why={"loss_per_unit": 50.0, **why},
         )
         if closed:
             self.journal.close_trade(
@@ -150,6 +151,20 @@ class World:
                 profit=profit, result_r=profit / 100, close_reason=reason,
             )
         return trade_id
+
+
+def month_end_at_work(world: World) -> None:
+    """The second apprentice: done with April, and in the middle of May."""
+    day = timedelta(days=1)
+    april = world.mark(12) - 28 * day                       # April 24
+    for market, side, profit in ((PAID, -1, 60.0), (UNPAID, 1, -20.0), ("DE30_EUR:DE", -1, 5.0)):
+        for late, reason in ((0, "next look"), (5, "month end")):
+            opened = april + late * day
+            world.trade(
+                opened, closed=opened + day, side=side, profit=profit, mode="month_end",
+                reason=reason, day=opened.date(), market=market, lead=-0.03 * side,
+            )
+    world.trade(world.mark(2), side=1, mode="month_end", lead=-0.021)
 
 
 def serve(server) -> None:

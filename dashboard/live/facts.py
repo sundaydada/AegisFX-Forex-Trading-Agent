@@ -23,6 +23,7 @@ from execution.council.replay import unpack
 from execution.risk_budget import HALT_DRAWDOWN_FRACTION
 from execution.trading_session import utc_now
 from services.worker.council_books import result_at
+from services.worker.council_month_end import month_ends
 
 APPRENTICE = "apprentice"
 _QUIET_SECONDS = 60          # the council writes a sign of life every few seconds
@@ -367,6 +368,12 @@ class Today:
         for mode in (self.mode, APPRENTICE):
             for trade in self.journal.trades(mode=mode, limit=_LOG_LENGTH):
                 self._log_trade(trade, mode == APPRENTICE, add)
+        for month in month_ends(self.journal):
+            began = words.event_month_began(month["bought"], month["sold"])
+            add(month["began"], began, "trade")
+            if month["ended"]:
+                over = words.event_month_over(month["month"], month["profit"], self.currency)
+                add(month["ended"], over, "trade")
         rounds = {}
         for row in self.journal.decisions(limit=500, mode=self.mode):
             if not self.is_paid(row["market"]):

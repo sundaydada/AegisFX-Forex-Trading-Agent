@@ -446,14 +446,14 @@ def why_closed(reason: str) -> str:
 def event_opened(name: str, side: int, price: str, apprentice: bool) -> str:
     word = _SIDES[side][1]
     if apprentice:
-        return f"The apprentice {word} {spoken(name)} at {price}, on paper only."
+        return f"The first apprentice {word} {spoken(name)} at {price}, on paper only."
     return f"{_capital(word)} {spoken(name)} at {price}."
 
 
 def event_closed(
     name: str, price: str, result: float, currency: str, reason: str, apprentice: bool
 ) -> str:
-    who = "The apprentice got" if apprentice else "Got"
+    who = "The first apprentice got" if apprentice else "Got"
     end = _capital(gained(result, currency))
     return f"{who} out of {spoken(name)} at {price}. {end}. {why_closed(reason)}"
 
@@ -518,13 +518,6 @@ def trades_so_far(results: list, still_open: int, currency: str) -> str:
     return " ".join(parts)
 
 
-APPRENTICE = (
-    "The apprentice tries out a new idea on paper: it buys a US stock index after a"
-    " weak close and sells it after a strong one. It gets no money before it has"
-    " proven itself."
-)
-
-
 def expected(days: int) -> str:
     return (
         "The blue band shows where the replay on past prices ended nine times out of"
@@ -542,8 +535,72 @@ def replay(figures: dict, first_year: int) -> str:
     )
 
 
-def apprentice(judged: dict) -> str:
-    return f"{APPRENTICE} The verdict: {judged['verdict']}."
+# The apprentices
+
+
+TRIAL = (
+    "New ideas work on paper first. An apprentice gets no money before it has proven"
+    " itself, and then a person decides."
+)
+FIRST_APPRENTICE = (
+    "The first apprentice buys a US stock index after a weak close and sells it after"
+    " a strong one."
+)
+SECOND_APPRENTICE = (
+    "The second apprentice bets against the month in its last days. Big funds keep"
+    " fixed shares of stocks and bonds. After a month in which stocks did better they"
+    " have to sell some, and after a weak month they have to buy. The apprentice goes"
+    " ahead of them in eight stock indices."
+)
+
+
+def apprentices(first: dict, second: dict, turn: tuple, today: date) -> list:
+    """What each of them does and how it is doing, one paragraph each.
+
+    first and second are verdicts of the judge, turn holds the first and the
+    last day of the next month end.
+    """
+    begins, ends = (f"{day:%B} {day.day}" for day in turn)
+    when = (
+        f"It is at work until {ends}." if turn[0] <= today
+        else f"Its next turn runs from {begins} to {ends}."
+    )
+    return [
+        TRIAL,
+        f"{FIRST_APPRENTICE} The verdict: {first['verdict']}.",
+        f"{SECOND_APPRENTICE} {when} The verdict: {second['verdict']}.",
+    ]
+
+
+def month_bets(bought: int, sold: int) -> str:
+    """sold seven stock indices and bought one"""
+    sides = sorted(((sold, "sold"), (bought, "bought")), key=lambda side: -side[0])
+    parts = [f"{word} {count(many)}" for many, word in sides if many]
+    parts[0] += " stock index" if sides[0][0] == 1 else " stock indices"
+    return " and ".join(parts)
+
+
+def month_lead(lead: float) -> str:
+    """Why it sold or bought. lead is the average of its markets."""
+    way = "ahead of" if lead > 0 else "behind"
+    return f"On average they were {abs(lead):.1%} {way} a ten year bond."
+
+
+def month_name(month: str) -> str:
+    """2027-01 as January 2027"""
+    return f"{date.fromisoformat(month + '-01'):%B %Y}"
+
+
+def event_month_began(bought: int, sold: int) -> str:
+    return (
+        "The second apprentice bets against the month. It"
+        f" {month_bets(bought, sold)}, on paper only."
+    )
+
+
+def event_month_over(month: str, result: float, currency: str) -> str:
+    name = month_name(month).split()[0]
+    return f"The second apprentice is done with {name}. On paper it {gained(result, currency)}."
 
 
 # Markets

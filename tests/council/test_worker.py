@@ -552,6 +552,28 @@ def test_a_failing_apprentice_does_not_disturb_the_council(make_desk):
     assert len(notes) <= 6  # once a day, not at every look
 
 
+def test_the_month_end_apprentice_works_before_each_review_and_disturbs_nobody(make_desk):
+    desk, order = make_desk(), []
+    review = desk.worker.review
+
+    class Clumsy:
+        def catch_up(self, now):
+            order.append("apprentice")
+            raise RuntimeError("the bond yields could not be read")
+
+    desk.worker.month_end = Clumsy()
+    desk.worker.review = lambda mind: (order.append("review"), review(mind))
+    desk.live_through("2024-06-03", 3)
+    # Once at the start and once on each of the three evenings.
+    assert order == ["apprentice", "review"] * 4
+    assert desk.journal.finished("watch") and len(desk.journal.reviews()) == 3
+    notes = [n["words"] for n in desk.journal.notes() if n["level"] == "problem"]
+    assert set(notes) == {
+        "The month end apprentice failed: the bond yields could not be read"
+    }
+    assert "How are my apprentices doing?" in desk.journal.reviews()[0]["story"]
+
+
 # With the practice broker
 
 def test_a_refused_close_is_tried_again_until_it_works(make_desk):

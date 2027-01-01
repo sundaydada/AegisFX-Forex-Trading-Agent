@@ -11,6 +11,7 @@ from brokers.broker_interface import AccountSnapshot
 from execution.council.journal import Journal
 from execution.council.replay import pack
 from execution.council.settings import load_settings
+from market_data import ten_year_yield
 from services.worker import council_wiring as wiring
 
 NOW = datetime(2026, 3, 4, 15, 0, tzinfo=timezone.utc)
@@ -71,7 +72,10 @@ def test_watch_mode_holds_nothing_that_could_place_an_order(root):
     try:
         assert worker.book.mode == "watch"
         assert not hasattr(worker.book, "_broker")
-        parts = [worker, worker.book, worker.account, worker.learn.__self__]
+        parts = [
+            worker, worker.book, worker.account, worker.learn.__self__,
+            worker.apprentice, worker.month_end,
+        ]
         owned = [value for part in parts for value in vars(part).values()]
         assert not any("Oanda" in type(v).__name__ and hasattr(v, "place_order") for v in owned)
         assert worker.market_data.base_url == "https://api-fxpractice.oanda.com"
@@ -197,3 +201,20 @@ def test_status_replay_and_review_in_words(journal):
     said.clear()
     council.show_replay(journal, said.append)
     assert "within the usual ups and downs" in said[-1]
+
+
+def test_the_second_idea_on_past_prices_keeps_its_exam_apart(root, monkeypatch):
+    days = pd.to_datetime(["2022-06-28", "2023-12-28", "2024-06-27", "2025-06-26"])
+    said = []
+    council.show_apprentice(pack(pd.Series([0.02, 0.01, -0.01, -0.02], days)), said.append)
+    chosen, exam = said[-3:-1]
+    assert "up to 2023: +" in chosen and "worst fall 0.0%" in chosen
+    assert "its exam:" in exam and "worst fall 3.0%" in exam and "-" in exam.split("exam:")[1]
+    assert [line[:4] for line in said[2:6]] == ["2022", "2023", "2024", "2025"]
+
+    def nobody_is_asked(address, timeout):
+        raise AssertionError("asked for yields without having prices")
+
+    monkeypatch.setattr(ten_year_yield, "_fetch", nobody_is_asked)
+    with pytest.raises(SystemExit, match="no stored prices yet"):
+        council.main(["apprentice"])

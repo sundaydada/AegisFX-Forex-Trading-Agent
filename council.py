@@ -5,6 +5,7 @@ python council.py watch      trade on paper with live prices, without the app
 python council.py status     what it believes, plans and holds right now
 python council.py review     read its latest evening review
 python council.py replay     how this design did on past prices, by year
+python council.py apprentice how the second apprentice's idea did on them
 python council.py approve    allow practice orders, asks for your own words
 python council.py practice   trade the OANDA practice account
 
@@ -16,11 +17,14 @@ import argparse
 import sys
 from datetime import datetime, timezone
 
+from execution.council import month_end
 from execution.council.critic import judge_edge
+from execution.council.history import PriceHistory
 from execution.council.journal import Journal
-from execution.council.replay import by_year, figures, unpack
+from execution.council.replay import by_year, figures, pack, unpack
 from execution.council.settings import load_settings
 from services.worker import council_wiring as wiring
+from services.worker.council_month_end import past_record
 
 
 def _open_journal() -> Journal:
@@ -103,17 +107,36 @@ def show_replay(journal: Journal, say=_say) -> None:
         return
     say("This design replayed on past prices, after costs, inside all risk limits.")
     say("Its rules were chosen after seeing these years, so expect less from the future.")
-    say("year     result   worst fall")
-    for row in by_year(replay):
-        say(f"{row['year']}   {row['result']:+7.1%}   {row['worst_fall']:9.1%}")
-    total = figures(replay)
-    say(
-        f"A year on average {total['yearly']:+.1%}, worst fall"
-        f" {total['worst_fall']:.1%}, Sharpe {total['sharpe']:.2f}"
-    )
+    _show_years(replay, say)
+    say(f"A year on average {_in_short(replay)}")
     edge = judge_edge(unpack(replay))
     if edge:
         say(edge.words)
+
+
+def _show_years(record: dict, say) -> None:
+    say("year     result   worst fall")
+    for row in by_year(record):
+        say(f"{row['year']}   {row['result']:+7.1%}   {row['worst_fall']:9.1%}")
+
+
+def _in_short(record: dict) -> str:
+    total = figures(record)
+    return (
+        f"{total['yearly']:+.1%}, worst fall {total['worst_fall']:.1%},"
+        f" Sharpe {total['sharpe']:.2f}"
+    )
+
+
+def show_apprentice(record: dict, say=_say) -> None:
+    """The second apprentice's idea, first on the years it was chosen on."""
+    say("The month end idea on past prices, after costs, at its stake on paper.")
+    _show_years(record, say)
+    returns, last = unpack(record), month_end.CHOSEN_UP_TO
+    years = returns.index.year
+    say(f"A year on average, up to {last}: {_in_short(pack(returns[years <= last]))}")
+    say(f"Since then, its exam:         {_in_short(pack(returns[years > last]))}")
+    say("So few years of exam prove little. What counts is its trial on paper.")
 
 
 def approve(journal: Journal, settings, *, ask=input, say=_say) -> bool:
@@ -145,7 +168,10 @@ def main(arguments=None) -> None:
     )
     parser.add_argument(
         "what",
-        choices=["app", "watch", "practice", "status", "review", "replay", "approve"],
+        choices=[
+            "app", "watch", "practice", "status", "review", "replay", "apprentice",
+            "approve",
+        ],
     )
     parser.add_argument(
         "--no-window", action="store_true", help="only for app: do not open its window"
@@ -159,6 +185,12 @@ def main(arguments=None) -> None:
         return
     if what in ("watch", "practice"):
         run(what)
+        return
+    if what == "apprentice":
+        try:
+            show_apprentice(past_record(load_settings(), PriceHistory()))
+        except RuntimeError as exc:
+            raise SystemExit(f"This needs stored prices and the bond yields, but {exc}.")
         return
     if what == "approve":
         journal = Journal(wiring.ROOT / wiring.JOURNAL_NAME)

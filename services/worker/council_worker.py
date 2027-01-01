@@ -55,8 +55,8 @@ def trading_day(now: datetime) -> pd.Timestamp:
 class CouncilWorker:
     def __init__(
         self, *, settings, market_data, history, journal, book, account,
-        learn, review, rules, apprentice=None, clock=trading_session.utc_now,
-        say=print,
+        learn, review, rules, apprentice=None, month_end=None,
+        clock=trading_session.utc_now, say=print,
     ):
         self.settings = settings
         self.market_data = market_data
@@ -67,7 +67,8 @@ class CouncilWorker:
         self.learn = learn          # day -> Mind
         self.review = review        # Mind -> None
         self.rules = rules          # instrument -> InstrumentRules
-        self.apprentice = apprentice
+        self.apprentice = apprentice    # looks at live prices all day
+        self.month_end = month_end      # the second one, works in the evening
         self.clock = clock
         self.say = say
         self.mind = None
@@ -104,7 +105,8 @@ class CouncilWorker:
         if self._get_ready(now):
             now = self.clock()  # learning takes minutes
         self._decide_where_due(now)
-        self._let_apprentice_work(now)
+        if self.apprentice is not None:
+            self._let_work(now, "apprentice", self.apprentice.look)
         self.journal.set_fact("heartbeat", now)
 
     def _decide_where_due(self, now: datetime) -> None:
@@ -132,14 +134,12 @@ class CouncilWorker:
                     raise RuntimeError("; ".join(failed)) from exc
                 self._note_once_a_day(now, market.key, f"No answer for {failed[0]}")
 
-    def _let_apprentice_work(self, now: datetime) -> None:
-        """Whatever goes wrong with the apprentice, the council works on."""
-        if self.apprentice is None:
-            return
+    def _let_work(self, now: datetime, who: str, work) -> None:
+        """Whatever goes wrong with an apprentice, the council works on."""
         try:
-            self.apprentice.look(now)
+            work(now)
         except Exception as exc:
-            self._note_once_a_day(now, "apprentice", f"The apprentice failed: {exc}")
+            self._note_once_a_day(now, who, f"The {who} failed: {exc}")
 
     def _get_ready(self, now: datetime) -> bool:
         """Learn once per trading day, before its first session opens.
@@ -153,6 +153,8 @@ class CouncilWorker:
         self.say(f"Learning for {day.date()}")
         mind = self.learn(day)
         self.candles.forget()
+        if self.month_end is not None:
+            self._let_work(now, "month end apprentice", self.month_end.catch_up)
         self.review(mind)
         self._write_plan(mind, now)
         self.journal.set_fact("mind_day", day.date())

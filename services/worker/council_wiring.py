@@ -19,6 +19,7 @@ from execution.council.settings import load_settings
 from execution.trading_session import utc_now
 from services.worker.council_apprentice import Apprentice
 from services.worker.council_books import PaperBook, PracticeBook
+from services.worker.council_month_end import MonthEndApprentice
 from services.worker.council_night import NightShift
 from services.worker.council_worker import CouncilWorker
 
@@ -236,6 +237,14 @@ def build(mode: str, *, root=ROOT, say=print) -> tuple:
         learn=night.learn,
         review=night.review,
         rules=market_data.instrument_rules(),
+        month_end=MonthEndApprentice(
+            settings=settings,
+            journal=journal,
+            history=night.history,
+            market_data=market_data,
+            account=account,
+            say=say,
+        ),
         say=say,
     )
     worker.apprentice = Apprentice(

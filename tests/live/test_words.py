@@ -176,6 +176,26 @@ def test_the_account_line_has_real_signs():
 
 
 @pytest.mark.parametrize(
+    "bought, sold, said",
+    [
+        (0, 8, "sold eight stock indices"), (8, 0, "bought eight stock indices"),
+        (1, 7, "sold seven stock indices and bought one"), (1, 0, "bought one stock index"),
+        (5, 3, "bought five stock indices and sold three"), (1, 1, "sold one stock index and bought one"),
+    ],
+)
+def test_what_the_second_apprentice_did(bought, sold, said):
+    assert words.month_bets(bought, sold) == said
+
+
+def test_when_the_second_apprentice_is_at_work():
+    judged, turn = {"verdict": "too early"}, (date(2027, 1, 22), date(2027, 1, 29))
+    before = words.apprentices(judged, judged, turn, date(2027, 1, 21))[2]
+    assert "Its next turn runs from January 22 to January 29. The verdict: too early." in before
+    during = words.apprentices(judged, judged, turn, date(2027, 1, 22))[2]
+    assert "It is at work until January 29. The verdict: too early." in during
+
+
+@pytest.mark.parametrize(
     "given, said",
     [
         (dict(running=False, opens="Monday 3:00 am"), "Opens Monday 3:00 am"),
