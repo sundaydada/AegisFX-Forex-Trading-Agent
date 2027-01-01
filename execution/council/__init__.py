@@ -14,7 +14,8 @@ mind          runs all of the above, one day after another
 live          the same rules asked in the middle of a day: what to hold now
 chamber       how every seat votes on one day, and what another price would change
 critic        compares what happened with what was expected
-weak_close    a second idea, on trial without money
+weak_close    the first apprentice's idea, on trial without money
+month_end     the second apprentice's idea, on trial as well
 replay        the whole design on past prices, in a few honest numbers
 history       the council's own copy of past prices
 journal       writes every decision down in plain language

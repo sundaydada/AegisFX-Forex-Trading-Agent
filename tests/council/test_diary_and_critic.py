@@ -303,7 +303,8 @@ def _review(**changes):
     options = dict(
         day=NOW, names={"A": "Alpha", "B": "Beta"}, trades=[], replayed={}, weather={},
         before={"A": _row(), "B": _row()}, after={"A": _row(), "B": _row(risk=0, trust=0.1)},
-        newcomers={}, verdict=judge_execution([]), edge=None, apprentice=judge_apprentice([]),
+        newcomers={}, verdict=judge_execution([]), edge=None,
+        apprentices={"One buys": judge_apprentice([]), "One bets": judge_apprentice([])},
         currency="CAD", drawdown=0.05, mode="watch",
     )
     return write_review(**{**options, **changes})
@@ -343,13 +344,14 @@ def test_the_review_needs_no_dictionary():
     story, facts = _review(
         trades=trades, replayed={"B": 0.75}, verdict=judge_execution([-0.02, 0.0]),
         after={"A": _row(risk=0.001), "B": _row(risk=0.003)},
-        apprentice=judge_apprentice(practised),
+        apprentices={"One buys": judge_apprentice(practised), "One bets": judge_apprentice([])},
     )
     assert "I made 2 trades on paper" in story and "+120.00 CAD" in story
     assert "Beta: 2 trades gained 120.00 CAD, 40% of what a trade risks." in story
     assert "Beta: worse than the replay by 35% of what a trade risks." in story
     assert "Over 2 comparisons with the replay the average difference is -1% of" in story
-    assert "After 12 trades its average day brought +20% of what a trade risks" in story
+    assert "One buys. After 12 trades its average day brought +20% of what a trade risks" in story
+    assert "One bets. It has not finished a trade yet." in story
     assert not re.search(r"\d R\b", story)   # a unit that only traders know
     # The day after this one can be a holiday or the weekend.
     assert "tomorrow" not in story.lower()
